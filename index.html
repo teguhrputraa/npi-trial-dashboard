@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPI Trial Production Dashboard (Cloud Sync)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 0.76rem; color: #94a3b8; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .badge-mode { padding: 5px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+    .mode-read { background: #334155; color: #e2e8f0; }
+    .mode-edit { background: #16a34a; color: #fff; }
+    .sync-status { font-size: 0.74rem; color: #cbd5e1; padding: 4px 8px; border-radius: 6px; background: #1e293b; }
+
+    button, .btn {
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 8px 12px; font-size: 0.8rem; font-weight: 600;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid #475569; color: #f8fafc; }
+    .btn-light { background: #e2e8f0; color: #0f172a; }
+    .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
+
+    main { max-width: 1480px; margin: 18px auto; padding: 0 14px 40px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--card); padding: 14px 16px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .charts-grid {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); padding: 14px;
+    }
+    .chart-card h3 { margin: 0 0 10px; font-size: 0.92rem; }
+    .chart-wrap { position: relative; height: 250px; }
+
+    .toolbar {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea {
+      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.82rem; background: #fff;
+    }
+
+    .table-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 1240px; }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; vertical-align: top; }
+    thead th { background: #f8fafc; font-weight: 700; text-align: center; vertical-align: middle; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    .ng-item { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 0.74rem; }
+    .ng-qty { background: #fee2e2; color: #b91c1c; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+    .ng-qty.rework { background: #fef3c7; color: #b45309; }
+
+    .status-pill { display: inline-block; padding: 3px 7px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; white-space: nowrap; }
+    .bg-ontime { background: #fef08a; color: #854d0e; }
+    .bg-delay { background: #dc2626; color: #fff; }
+    .bg-open { background: #e2e8f0; color: #475569; }
+
+    .edit-only { display: none; }
+    body.is-admin .edit-only { display: table-cell; }
+    .edit-only-flex { display: none; }
+    body.is-admin .edit-only-flex { display: inline-flex; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 780px;
+      max-height: 92vh; overflow-y: auto; padding: 18px;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.74rem; font-weight: 600; color: #475569; }
+    .defect-row { display: grid; grid-template-columns: 76px 1fr 145px 36px; gap: 6px; margin-bottom: 6px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>NPI Trial Production Dashboard</h1>
+    <p>Cloud Sync (Google Apps Script) — Read-Only &amp; Admin Edit</p>
+  </div>
+  <div class="header-actions">
+    <span id="syncStatus" class="sync-status">Local / Belum Sync</span>
+    <span id="modeBadge" class="badge-mode mode-read">Read-Only Mode</span>
+    <button class="btn-outline" id="btnRefresh">Refresh</button>
+    <button class="btn-outline" id="btnExport">Export JSON</button>
+    <label class="btn btn-outline edit-only-flex" style="margin:0;">
+      Import JSON
+      <input type="file" id="importFile" accept=".json" style="display:none;" />
+    </label>
+    <button class="btn-outline edit-only-flex" id="btnConfig">Config URL</button>
+    <button class="btn-primary" id="btnLoginToggle">Login Admin</button>
+  </div>
+</header>
+
+<main>
+  <section class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Event Trial</div><div class="kpi-value" id="kpiEvents">0</div><div class="kpi-sub" id="kpiModels">0 Model</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Running Qty</div><div class="kpi-value" id="kpiRunning">0</div><div class="kpi-sub">pcs berjalan</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Delivery Qty</div><div class="kpi-value" id="kpiDelivery">0</div><div class="kpi-sub">pcs terkirim</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total NG Murni</div><div class="kpi-value" style="color:var(--danger);" id="kpiNgMurni">0</div><div class="kpi-sub" id="kpiNgRework">0 pcs NG dikirim (rework)</div></div>
+    <div class="kpi-card"><div class="kpi-label">On-Time Delivery</div><div class="kpi-value" style="color:var(--success);" id="kpiOtd">0%</div><div class="kpi-sub" id="kpiOtdSub">0 / 0 event</div></div>
+  </section>
+
+  <section class="charts-grid">
+    <div class="chart-card">
+      <h3>Running Qty vs Delivery Qty per Model</h3>
+      <div class="chart-wrap"><canvas id="chartQty"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Pareto Defect (Top NG Murni &amp; Rework)</h3>
+      <div class="chart-wrap"><canvas id="chartPareto"></canvas></div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="filters">
+      <select id="filterModel"><option value="ALL">Semua Model</option></select>
+      <select id="filterDelivery">
+        <option value="ALL">Semua Status Delivery</option>
+        <option value="ONTIME">On Time / Early</option>
+        <option value="DELAY">Delay</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Cari model, event, NG, remark..." />
+    </div>
+    <div class="edit-only-flex" style="gap:8px;">
+      <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:36px;">No.</th>
+            <th rowspan="2">Model</th>
+            <th rowspan="2">Event</th>
+            <th rowspan="2">Running Qty</th>
+            <th colspan="6">Process</th>
+            <th colspan="2" style="color:#b91c1c;">Catatan NG</th>
+            <th rowspan="2">Status WIP / FG<br><small style="font-weight:400;">(Remark / Sample)</small></th>
+            <th colspan="3">Delivery</th>
+            <th rowspan="2">Reason Delay</th>
+            <th rowspan="2" class="edit-only">Aksi</th>
+          </tr>
+          <tr>
+            <th>Laser</th><th>SMT</th><th>Router+ICT</th><th>Coating</th><th>RW+FCT+LED+FVI</th><th>OQC</th>
+            <th style="color:#b91c1c;">Qty</th><th style="color:#b91c1c;">Type NG</th>
+            <th>Plan</th><th>Actual</th><th>Qty</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Login Modal -->
+<div class="modal-backdrop" id="loginModal">
+  <div class="modal" style="max-width:360px;">
+    <h2 style="margin:0 0 12px;">Login Mode Edit</h2>
+    <div class="form-group">
+      <label>Password Admin</label>
+      <input type="password" id="adminPassword" placeholder="Masukkan password..." />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-light" onclick="closeModal('loginModal')">Batal</button>
+      <button class="btn-primary" id="btnSubmitLogin">Masuk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Config Modal -->
+<div class="modal-backdrop" id="configModal">
+  <div class="modal" style="max-width:480px;">
+    <h2 style="margin:0 0 12px;">Konfigurasi Google Apps Script URL</h2>
+    <div class="form-group">
+      <label>Web App URL (HTTPS)</label>
+      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-light" onclick="closeModal('configModal')">Batal</button>
+      <button class="btn-primary" id="btnSaveConfig">Simpan &amp; Sync</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event Modal -->
+<div class="modal-backdrop" id="eventModal">
+  <div class="modal">
+    <h2 id="eventModalTitle" style="margin:0 0 12px;">Tambah Trial Event</h2>
+    <input type="hidden" id="editIndex" value="-1" />
+    <div class="form-grid">
+      <div class="form-group"><label>Model *</label><input id="fModel" /></div>
+      <div class="form-group"><label>Event *</label><input id="fEvent" /></div>
+      <div class="form-group"><label>Running Qty (pcs)</label><input id="fRunQty" type="number" min="0" /></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Laser</label><input id="fLaser" /></div>
+      <div class="form-group"><label>SMT</label><input id="fSmt" /></div>
+      <div class="form-group"><label>Router+ICT</label><input id="fRouter" /></div>
+      <div class="form-group"><label>Coating</label><input id="fCoating" /></div>
+      <div class="form-group"><label>RW+FCT+LED+FVI</label><input id="fRw" /></div>
+      <div class="form-group"><label>OQC</label><input id="fOqc" /></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 6px;">
+      <strong style="font-size:0.82rem; color:#b91c1c;">Daftar Catatan NG</strong>
+      <button type="button" class="btn-light btn-sm" id="btnAddDefectRow">+ Baris NG</button>
+    </div>
+    <div id="defectContainer"></div>
+    <div class="form-grid" style="margin-top:10px;">
+      <div class="form-group"><label>Delivery Plan</label><input id="fDelPlan" type="date" /></div>
+      <div class="form-group"><label>Delivery Actual</label><input id="fDelActual" type="date" /></div>
+      <div class="form-group"><label>Delivery Qty</label><input id="fDelQty" type="number" min="0" /></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Status WIP / FG (Remark / Sample)</label><textarea id="fWip" rows="2"></textarea></div>
+      <div class="form-group"><label>Reason Delay</label><textarea id="fReason" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-light" onclick="closeModal('eventModal')">Batal</button>
+      <button class="btn-primary" id="btnSaveEvent">Simpan &amp; Sync</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Isi URL Web App Google Apps Script di sini (atau via tombol Config URL)
+  const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOxY_V-jnjUg41	SYjUphtydk7qBAJ-OIswgNXEZoOli5OlJN5Xu8g/exec";
+  const STORAGE_KEY = "npi_trial_dashboard_data_v2";
+  const URL_KEY = "npi_trial_script_url_v1";
+
+  const defaultData = [
+    {
+      id: "75X358-7012_T1", model: "75X358-7012", event: "T1", runningQty: 40,
+      process: { laser: "03-Aug-26", smt: "04-Aug-26", router: "06-Aug-26", coating: "07-Aug-26", rw: "10-Aug-26", oqc: "13-Aug-26" },
+      defects: [{ qty: 6, type: "Floating", category: "NG Murni" }, { qty: 1, type: "Missing", category: "NG Murni" }, { qty: 1, type: "DW", category: "NG Murni" }],
+      wip: "", delivery: { plan: "2026-08-19", actual: "2026-08-18", qty: 22 }, reasonDelay: ""
+    },
+    {
+      id: "75X276-7011_T1", model: "75X276-7011", event: "T1", runningQty: 72,
+      process: { laser: "07-Aug-26", smt: "10-Aug-26", router: "11-Aug-26", coating: "12-Aug-26", rw: "13-Aug-26", oqc: "14-Aug-26" },
+      defects: [
+        { qty: 72, type: "LED dirty", category: "NG Dikirim" },
+        { qty: 1, type: "NG MA & Extra Componet TR", category: "NG Murni" },
+        { qty: 1, type: "Missing TR14 & TR12", category: "NG Murni" },
+        { qty: 1, type: "Solder Short IC2", category: "NG Murni" }
+      ],
+      wip: "", delivery: { plan: "2026-08-21", actual: "2026-08-19", qty: 22 }, reasonDelay: ""
+    },
+    {
+      id: "75X276-7012_T5", model: "75X276-7012", event: "T5", runningQty: 36,
+      process: { laser: "26-Nov-26", smt: "26-Nov-26", router: "27-Nov-26", coating: "27-Nov-26", rw: "30-Nov-26", oqc: "01-Dec-26" },
+      defects: [{ qty: 12, type: "FL CN", category: "NG Murni" }],
+      wip: "12 Sample AOI; 1 lotout OQC led broken dari losepack T4, tidak ada sisa",
+      delivery: { plan: "2026-12-02", actual: "2026-12-02", qty: 15 }, reasonDelay: ""
+    }
+  ];
+
+  let data = safeLoadLocal();
+  let isAdmin = false;
+  let sessionPass = "";
+  let chartQtyInstance = null;
+  let chartParetoInstance = null;
+
+  function getScriptUrl() {
+    try { return (localStorage.getItem(URL_KEY) || DEFAULT_SCRIPT_URL || "").trim(); }
+    catch { return DEFAULT_SCRIPT_URL; }
+  }
+
+  function safeLoadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch {}
+    return defaultData.slice();
+  }
+
+  function safeSaveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  function setSyncStatus(text) {
+    document.getElementById("syncStatus").textContent = text;
+  }
+
+  function parseISODate(d) {
+    if (!d || typeof d !== "string") return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
+    if (!m) return null;
+    return { y: Number(m[1]), mo: Number(m[2]), day: Number(m[3]), key: d.trim() };
+  }
+
+  function formatDate(d) {
+    if (!d) return "-";
+    const p = parseISODate(d);
+    if (!p) return d;
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return `${String(p.day).padStart(2, "0")} ${months[p.mo - 1] || p.mo} ${p.y}`;
+  }
+
+  function getDeliveryStatus(item) {
+    const plan = parseISODate(item.delivery && item.delivery.plan);
+    const actual = parseISODate(item.delivery && item.delivery.actual);
+    if (!plan || !actual) return "OPEN";
+    return actual.key > plan.key ? "DELAY" : "ONTIME";
+  }
+
+  async function pullFromCloud() {
+    const url = getScriptUrl();
+    if (!url) { setSyncStatus("Local Mode (URL belum diisi)"); render(); return; }
+    setSyncStatus("Syncing...");
+    try {
+      const res = await fetch(`${url}?action=list&_=${Date.now()}`, { cache: "no-store" });
+      const json = await res.json();
+      if (json && json.ok && Array.isArray(json.data) && json.data.length) {
+        data = json.data;
+        safeSaveLocal();
+        setSyncStatus("Cloud Synced");
+      } else {
+        setSyncStatus("Cloud Kosong / Local");
+      }
+    } catch {
+      setSyncStatus("Offline (Local Cache)");
+    }
+    render();
+  }
+
+  async function pushToCloud() {
+    safeSaveLocal();
+    const url = getScriptUrl();
+    if (!url) { setSyncStatus("Saved Local Only"); return true; }
+    setSyncStatus("Saving to Cloud...");
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "saveAll", password: sessionPass, data })
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        alert("Gagal sync ke Cloud: " + (json.error || "Cek password/permission"));
+        setSyncStatus("Sync Error");
+        return false;
+      }
+      setSyncStatus("Cloud Synced");
+      return true;
+    } catch {
+      alert("Gagal terhubung ke Apps Script. Data tersimpan di local cache.");
+      setSyncStatus("Offline / Pending");
+      return false;
+    }
+  }
+
+  function populateModelFilter() {
+    const sel = document.getElementById("filterModel");
+    const cur = sel.value;
+    const models = [...new Set(data.map(d => d.model))].sort();
+    sel.innerHTML = '<option value="ALL">Semua Model</option>' + models.map(m => `<option value="${m}">${m}</option>`).join("");
+    if (models.includes(cur)) sel.value = cur;
+  }
+
+  function getFilteredData() {
+    const model = document.getElementById("filterModel").value;
+    const del = document.getElementById("filterDelivery").value;
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    return data.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+      if (model !== "ALL" && item.model !== model) return false;
+      if (del !== "ALL" && getDeliveryStatus(item) !== del) return false;
+      if (q) {
+        const hay = [item.model, item.event, item.wip, item.reasonDelay, ...(item.defects || []).map(d => d.type)].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function render() {
+    populateModelFilter();
+    const filtered = getFilteredData();
+
+    let totalRun = 0, totalDel = 0, ngMurni = 0, ngRework = 0, otdDone = 0, otdOnTime = 0;
+    filtered.forEach(({ item }) => {
+      totalRun += Number(item.runningQty || 0);
+      totalDel += Number((item.delivery && item.delivery.qty) || 0);
+      (item.defects || []).forEach(d => {
+        if (d.category === "NG Dikirim") ngRework += Number(d.qty || 0);
+        else ngMurni += Number(d.qty || 0);
+      });
+      const st = getDeliveryStatus(item);
+      if (st === "ONTIME") { otdDone++; otdOnTime++; }
+      else if (st === "DELAY") { otdDone++; }
+    });
+
+    document.getElementById("kpiEvents").textContent = filtered.length;
+    document.getElementById("kpiModels").textContent = `${new Set(filtered.map(x => x.item.model)).size} Model`;
+    document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
+    document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
+    document.getElementById("kpiNgMurni").textContent = ngMurni.toLocaleString();
+    document.getElementById("kpiNgRework").textContent = `${ngRework.toLocaleString()} pcs NG dikirim (rework)`;
+    document.getElementById("kpiOtd").textContent = otdDone ? `${Math.round((otdOnTime / otdDone) * 100)}%` : "0%";
+    document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event`;
+
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = filtered.map(({ item, idx }, i) => {
+      const st = getDeliveryStatus(item);
+      const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
+      const defs = item.defects || [];
+      const qtys = defs.map(d => `<div class="ng-item"><span class="ng-qty ${d.category === "NG Dikirim" ? "rework" : ""}">${d.qty}</span></div>`).join("") || "-";
+      const types = defs.map(d => `<div class="ng-item" style="color:${d.category === "NG Dikirim" ? "#b45309" : "#b91c1c"};">${d.type} ${d.category === "NG Dikirim" ? "<small>(Rework)</small>" : ""}</div>`).join("") || "-";
+      const p = item.process || {};
+      const del = item.delivery || {};
+
+      return `<tr>
+        <td class="text-center">${i + 1}</td>
+        <td><b>${item.model}</b></td>
+        <td class="text-center">${item.event}</td>
+        <td class="text-right"><b>${item.runningQty}</b></td>
+        <td class="text-center">${p.laser || "-"}</td>
+        <td class="text-center">${p.smt || "-"}</td>
+        <td class="text-center">${p.router || "-"}</td>
+        <td class="text-center">${p.coating || "-"}</td>
+        <td class="text-center">${p.rw || "-"}</td>
+        <td class="text-center">${p.oqc || "-"}</td>
+        <td>${qtys}</td>
+        <td>${types}</td>
+        <td>${item.wip || ""}</td>
+        <td class="text-center">${formatDate(del.plan)}</td>
+        <td class="text-center"><span class="status-pill ${actClass}">${formatDate(del.actual)}</span></td>
+        <td class="text-right"><b>${del.qty ?? "-"}</b></td>
+        <td>${item.reasonDelay || ""}</td>
+        <td class="edit-only text-center" style="white-space:nowrap;">
+          <button class="btn-light btn-sm" onclick="openEditModal(${idx})">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteEvent(${idx})">Hapus</button>
+        </td>
+      </tr>`;
+    }).join("");
+
+    renderCharts(filtered);
+  }
+
+  function renderCharts(filtered) {
+    if (typeof Chart === "undefined") return;
+    try {
+      const byModel = {};
+      filtered.forEach(({ item }) => {
+        if (!byModel[item.model]) byModel[item.model] = { run: 0, del: 0 };
+        byModel[item.model].run += Number(item.runningQty || 0);
+        byModel[item.model].del += Number((item.delivery && item.delivery.qty) || 0);
+      });
+      const mLabels = Object.keys(byModel);
+      if (chartQtyInstance) chartQtyInstance.destroy();
+      chartQtyInstance = new Chart(document.getElementById("chartQty"), {
+        type: "bar",
+        data: {
+          labels: mLabels,
+          datasets: [
+            { label: "Running Qty", data: mLabels.map(m => byModel[m].run), backgroundColor: "#2563eb" },
+            { label: "Delivery Qty", data: mLabels.map(m => byModel[m].del), backgroundColor: "#16a34a" }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const byType = {};
+      filtered.forEach(({ item }) => {
+        (item.defects || []).forEach(d => {
+          const k = d.category === "NG Dikirim" ? `${d.type} (Rework)` : d.type;
+          byType[k] = (byType[k] || 0) + Number(d.qty || 0);
+        });
+      });
+      const sorted = Object.entries(byType).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (chartParetoInstance) chartParetoInstance.destroy();
+      chartParetoInstance = new Chart(document.getElementById("chartPareto"), {
+        type: "bar",
+        data: {
+          labels: sorted.map(x => x[0]),
+          datasets: [{ label: "Qty (pcs)", data: sorted.map(x => x[1]), backgroundColor: sorted.map(x => x[0].includes("(Rework)") ? "#f59e0b" : "#dc2626") }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, indexAxis: "y" }
+      });
+    } catch {}
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function addDefectRow(d = { qty: 1, type: "", category: "NG Murni" }) {
+    const div = document.createElement("div");
+    div.className = "defect-row";
+    div.innerHTML = `
+      <input type="number" min="1" class="d-qty" value="${d.qty}" />
+      <input type="text" class="d-type" value="${d.type}" placeholder="Jenis NG" />
+      <select class="d-cat">
+        <option value="NG Murni" ${d.category === "NG Murni" ? "selected" : ""}>NG Murni</option>
+        <option value="NG Dikirim" ${d.category === "NG Dikirim" ? "selected" : ""}>NG Dikirim (Rework)</option>
+      </select>
+      <button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>`;
+    document.getElementById("defectContainer").appendChild(div);
+  }
+
+  function openEditModal(idx = -1) {
+    document.getElementById("editIndex").value = idx;
+    document.getElementById("defectContainer").innerHTML = "";
+    if (idx === -1) {
+      document.getElementById("eventModalTitle").textContent = "Tambah Trial Event";
+      ["fModel","fEvent","fRunQty","fLaser","fSmt","fRouter","fCoating","fRw","fOqc","fDelPlan","fDelActual","fDelQty","fWip","fReason"].forEach(id => document.getElementById(id).value = "");
+    } else {
+      const it = data[idx];
+      document.getElementById("eventModalTitle").textContent = `Edit ${it.model} (${it.event})`;
+      document.getElementById("fModel").value = it.model || "";
+      document.getElementById("fEvent").value = it.event || "";
+      document.getElementById("fRunQty").value = it.runningQty ?? "";
+      const p = it.process || {};
+      document.getElementById("fLaser").value = p.laser || "";
+      document.getElementById("fSmt").value = p.smt || "";
+      document.getElementById("fRouter").value = p.router || "";
+      document.getElementById("fCoating").value = p.coating || "";
+      document.getElementById("fRw").value = p.rw || "";
+      document.getElementById("fOqc").value = p.oqc || "";
+      const d = it.delivery || {};
+      document.getElementById("fDelPlan").value = d.plan || "";
+      document.getElementById("fDelActual").value = d.actual || "";
+      document.getElementById("fDelQty").value = d.qty ?? "";
+      document.getElementById("fWip").value = it.wip || "";
+      document.getElementById("fReason").value = it.reasonDelay || "";
+      (it.defects || []).forEach(x => addDefectRow(x));
+    }
+    openModal("eventModal");
+  }
+
+  async function deleteEvent(idx) {
+    if (!confirm(`Hapus ${data[idx].model} - ${data[idx].event}?`)) return;
+    data.splice(idx, 1);
+    render();
+    await pushToCloud();
+  }
+
+  document.getElementById("btnLoginToggle").onclick = () => {
+    if (isAdmin) {
+      isAdmin = false; sessionPass = "";
+      document.body.classList.remove("is-admin");
+      document.getElementById("modeBadge").textContent = "Read-Only Mode";
+      document.getElementById("modeBadge").className = "badge-mode mode-read";
+      document.getElementById("btnLoginToggle").textContent = "Login Admin";
+    } else {
+      document.getElementById("adminPassword").value = "";
+      openModal("loginModal");
+    }
+  };
+
+  document.getElementById("btnSubmitLogin").onclick = () => {
+    const pass = document.getElementById("adminPassword").value;
+    if (!pass) return alert("Masukkan password!");
+    sessionPass = pass;
+    isAdmin = true;
+    document.body.classList.add("is-admin");
+    document.getElementById("modeBadge").textContent = "Admin / Edit Mode";
+    document.getElementById("modeBadge").className = "badge-mode mode-edit";
+    document.getElementById("btnLoginToggle").textContent = "Logout";
+    closeModal("loginModal");
+  };
+
+  document.getElementById("btnConfig").onclick = () => {
+    document.getElementById("scriptUrlInput").value = getScriptUrl();
+    openModal("configModal");
+  };
+
+  document.getElementById("btnSaveConfig").onclick = async () => {
+    const url = document.getElementById("scriptUrlInput").value.trim();
+    try { localStorage.setItem(URL_KEY, url); } catch {}
+    closeModal("configModal");
+    await pullFromCloud();
+  };
+
+  document.getElementById("btnRefresh").onclick = pullFromCloud;
+  document.getElementById("btnAddEvent").onclick = () => openEditModal(-1);
+  document.getElementById("btnAddDefectRow").onclick = () => addDefectRow();
+
+  document.getElementById("btnSaveEvent").onclick = async () => {
+    const model = document.getElementById("fModel").value.trim();
+    const event = document.getElementById("fEvent").value.trim();
+    if (!model || !event) return alert("Model dan Event wajib diisi!");
+
+    const defects = [...document.querySelectorAll("#defectContainer .defect-row")]
+      .map(r => ({ qty: Number(r.querySelector(".d-qty").value || 0), type: r.querySelector(".d-type").value.trim(), category: r.querySelector(".d-cat").value }))
+      .filter(d => d.qty > 0 && d.type);
+
+    const record = {
+      id: `${model}_${event}`.replace(/\s+/g, "_"),
+      model, event,
+      runningQty: Number(document.getElementById("fRunQty").value || 0),
+      process: {
+        laser: document.getElementById("fLaser").value.trim(),
+        smt: document.getElementById("fSmt").value.trim(),
+        router: document.getElementById("fRouter").value.trim(),
+        coating: document.getElementById("fCoating").value.trim(),
+        rw: document.getElementById("fRw").value.trim(),
+        oqc: document.getElementById("fOqc").value.trim()
+      },
+      defects,
+      wip: document.getElementById("fWip").value.trim(),
+      delivery: {
+        plan: document.getElementById("fDelPlan").value,
+        actual: document.getElementById("fDelActual").value,
+        qty: document.getElementById("fDelQty").value === "" ? "" : Number(document.getElementById("fDelQty").value)
+      },
+      reasonDelay: document.getElementById("fReason").value.trim()
+    };
+
+    const idx = Number(document.getElementById("editIndex").value);
+    if (idx === -1) data.push(record);
+    else data[idx] = record;
+
+    closeModal("eventModal");
+    render();
+    await pushToCloud();
+  };
+
+  document.getElementById("filterModel").onchange = render;
+  document.getElementById("filterDelivery").onchange = render;
+  document.getElementById("searchInput").oninput = render;
+
+  document.getElementById("btnExport").onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "npi-trial-data.json";
+    a.click();
+  };
+
+  document.getElementById("importFile").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    try {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) { data = parsed; render(); await pushToCloud(); }
+    } catch { alert("JSON tidak valid."); }
+  };
+
+  render();
+  pullFromCloud();
+</script>
+</body>
+</html>

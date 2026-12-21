@@ -14,6 +14,7 @@
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
       --danger: #dc2626;
+      --rework: #ea580c;
       --success: #16a34a;
       --border: #e2e8f0;
       --radius: 12px;
@@ -114,7 +115,16 @@
       border: 1px solid var(--border);
       padding: 14px;
     }
-    .chart-card h3 { margin: 0 0 10px; font-size: 0.92rem; }
+    .chart-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .chart-card h3 { margin: 0; font-size: 0.92rem; }
+    .chart-hint { font-size: 0.72rem; color: var(--muted); }
     .chart-wrap { position: relative; height: 250px; }
 
     /* Toolbar */
@@ -239,8 +249,8 @@
       cursor: default;
     }
 
-    .ng-chip { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-    .ng-chip.rework-only { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .ng-chip.pure-ng { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .ng-chip.rework-hidden { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
 
     .wip-chip { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .wip-chip.zero { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
@@ -255,7 +265,7 @@
       display: none;
       position: fixed;
       z-index: 250;
-      max-width: 310px;
+      max-width: 320px;
       padding: 9px 12px;
       border-radius: 8px;
       background: #0f172a;
@@ -284,8 +294,10 @@
       margin-bottom: 3px;
     }
     .tip-row:last-child { margin-bottom: 0; }
-    .tip-tag-rework { color: #fbbf24; font-weight: 600; }
-    .tip-tag-murni { color: #fca5a5; font-weight: 600; }
+    .tip-tag-rework { color: #fb923c; font-weight: 700; }
+    .tip-tag-murni { color: #fca5a5; font-weight: 700; }
+    .tip-qty-rework { color: #fb923c; }
+    .tip-qty-murni { color: #fecaca; }
 
     /* Admin Visibility */
     .edit-only { display: none; }
@@ -390,9 +402,9 @@
       <div class="kpi-sub">pcs terkirim</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Total NG Murni</div>
+      <div class="kpi-label">Total Pure NG</div>
       <div class="kpi-value" style="color:var(--danger);" id="kpiNgMurni">0</div>
-      <div class="kpi-sub" id="kpiNgRework">0 pcs NG dikirim (rework)</div>
+      <div class="kpi-sub" id="kpiNgRework">Hover/Tap NG untuk rework</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">On-Time Delivery</div>
@@ -408,7 +420,10 @@
       <div class="chart-wrap"><canvas id="chartQty"></canvas></div>
     </div>
     <div class="chart-card">
-      <h3>Pareto Defect (Top NG Murni &amp; Rework)</h3>
+      <div class="chart-card-head">
+        <h3>Pareto Defect (Pure NG)</h3>
+        <span class="chart-hint">Hover/tap bar untuk detail Rework (orange)</span>
+      </div>
       <div class="chart-wrap"><canvas id="chartPareto"></canvas></div>
     </div>
   </section>
@@ -425,7 +440,7 @@
       <input type="text" id="searchInput" placeholder="Cari model, event, NG, WIP, delay..." />
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn-light btn-sm" id="btnToggleAllGroups">Expand Semua Event</button>
+      <button type="button" class="btn-light btn-sm" id="btnToggleAllGroups">Tampilkan Event Sebelumnya</button>
       <span class="edit-only-flex" style="gap:8px;">
         <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
       </span>
@@ -438,12 +453,12 @@
       <table>
         <thead>
           <tr>
-            <th rowspan="2" style="width:74px;">No.</th>
+            <th rowspan="2" style="width:78px;">No.</th>
             <th rowspan="2">Model</th>
             <th rowspan="2">Event</th>
             <th rowspan="2">Running Qty<br>(pcs)</th>
             <th colspan="6">Process</th>
-            <th rowspan="2" style="color:#b91c1c;">Catatan NG<br><small style="font-weight:400;">(Hover / Tap)</small></th>
+            <th rowspan="2" style="color:#b91c1c;">Catatan NG<br><small style="font-weight:400;">Pure NG / Hover-Tap</small></th>
             <th rowspan="2">Status WIP / FG<br><small style="font-weight:400;">(Auto / Tap)</small></th>
             <th colspan="3">Delivery</th>
             <th rowspan="2">Reason Delay<br><small style="font-weight:400;">(Hover / Tap)</small></th>
@@ -681,7 +696,8 @@
   let sessionPass = "";
   let chartQtyInstance = null;
   let chartParetoInstance = null;
-  const expandedFamilies = new Set(); // Default kosong: hanya event pertama (T1) tampil per model
+  const expandedFamilies = new Set(); // Default kosong: hanya event terakhir tampil per model
+  let paretoReworkMap = new Map();
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -696,8 +712,16 @@
     return String(modelName || "").trim().slice(0, 6).toUpperCase();
   }
 
+  function isReworkCategory(cat) {
+    return String(cat || "").toLowerCase().includes("dikirim") || String(cat || "").toLowerCase().includes("rework");
+  }
+
   function getNgMurniQty(item) {
-    return (item.defects || []).reduce((sum, d) => d.category === "NG Dikirim" ? sum : sum + Number(d.qty || 0), 0);
+    return (item.defects || []).reduce((sum, d) => isReworkCategory(d.category) ? sum : sum + Number(d.qty || 0), 0);
+  }
+
+  function getNgReworkQty(item) {
+    return (item.defects || []).reduce((sum, d) => isReworkCategory(d.category) ? sum + Number(d.qty || 0) : sum, 0);
   }
 
   function eventOrderScore(eventName) {
@@ -782,18 +806,32 @@
     return actual.key > plan.key ? "DELAY" : "ONTIME";
   }
 
+  // Tampilan awal badge: angka Pure NG saja (merah); Rework tetap muncul saat hover/tap (orange)
   function renderNgCell(defects) {
     const list = Array.isArray(defects) ? defects.filter(d => Number(d.qty || 0) > 0 || d.type) : [];
     if (!list.length) return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
-    const totalQty = list.reduce((sum, d) => sum + Number(d.qty || 0), 0);
-    const hasMurni = list.some(d => d.category !== "NG Dikirim");
-    const cls = hasMurni ? "ng-chip" : "ng-chip rework-only";
+
+    const pureQty = list.reduce((sum, d) => isReworkCategory(d.category) ? sum : sum + Number(d.qty || 0), 0);
+    const reworkQty = list.reduce((sum, d) => isReworkCategory(d.category) ? sum + Number(d.qty || 0) : sum, 0);
+
     const rows = list.map(d => {
-      const isRework = d.category === "NG Dikirim";
-      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${isRework ? "tip-tag-rework" : "tip-tag-murni"}">(${isRework ? "Rework" : "Murni"})</small></span><b>${Number(d.qty || 0)}</b></div>`;
+      const isRework = isReworkCategory(d.category);
+      const tagCls = isRework ? "tip-tag-rework" : "tip-tag-murni";
+      const qtyCls = isRework ? "tip-qty-rework" : "tip-qty-murni";
+      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${tagCls}">(${isRework ? "Rework" : "Pure NG"})</small></span><b class="${qtyCls}">${Number(d.qty || 0)}</b></div>`;
     }).join("");
-    const tipHtml = `<div class="tip-title">Rincian Catatan NG</div>${rows}`;
-    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${totalQty}</button></td>`;
+
+    const tipHtml = `
+      <div class="tip-title">Rincian Catatan NG</div>
+      ${rows}
+      <div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;font-size:0.7rem;">
+        <span class="tip-tag-murni">Pure NG: ${pureQty}</span> · <span class="tip-tag-rework">Rework: ${reworkQty}</span>
+      </div>
+    `;
+
+    const label = pureQty > 0 ? String(pureQty) : "0";
+    const cls = pureQty > 0 ? "ng-chip pure-ng" : "ng-chip rework-hidden";
+    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${label}</button></td>`;
   }
 
   function renderWipCell(item, calc) {
@@ -801,7 +839,7 @@
     const val = calc ? calc.finalWip : 0;
     const cls = calc?.isManual ? "wip-chip manual" : val < 0 ? "wip-chip minus" : val === 0 ? "wip-chip zero" : "wip-chip";
     const formula = calc
-      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.ngMurni} (NG Murni) = ${calc.calcWip}`
+      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.ngMurni} (Pure NG) = ${calc.calcWip}`
       : "";
     const tipHtml = `
       <div class="tip-title">Status WIP / FG (${calc?.isManual ? "Manual" : "Auto"})</div>
@@ -912,10 +950,8 @@
     filtered.forEach(({ item }) => {
       totalRun += Number(item.runningQty || 0);
       totalDel += Number((item.delivery && item.delivery.qty) || 0);
-      (item.defects || []).forEach(d => {
-        if (d.category === "NG Dikirim") ngRework += Number(d.qty || 0);
-        else ngMurni += Number(d.qty || 0);
-      });
+      ngMurni += getNgMurniQty(item);
+      ngRework += getNgReworkQty(item);
       const st = getDeliveryStatus(item);
       if (st === "ONTIME") { otdDone++; otdOnTime++; }
       else if (st === "DELAY") { otdDone++; }
@@ -927,14 +963,14 @@
     document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
     document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
     document.getElementById("kpiNgMurni").textContent = ngMurni.toLocaleString();
-    document.getElementById("kpiNgRework").textContent = `${ngRework.toLocaleString()} pcs NG dikirim (rework)`;
+    document.getElementById("kpiNgRework").textContent = `Rework tersimpan: ${ngRework.toLocaleString()} pcs (hover/tap)`;
     document.getElementById("kpiOtd").textContent = otdDone ? `${Math.round((otdOnTime / otdDone) * 100)}%` : "0%";
     document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event tepat waktu`;
 
     const allExpanded = familiesInFiltered.length > 0 && familiesInFiltered.every(f => expandedFamilies.has(f));
-    document.getElementById("btnToggleAllGroups").textContent = allExpanded ? "Collapse Semua Event" : "Expand Semua Event";
+    document.getElementById("btnToggleAllGroups").textContent = allExpanded ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
 
-    // Kelompokkan per keluarga model (6 karakter)
+    // Kelompokkan per keluarga model (6 karakter), urutkan event -> yang tampil awal adalah EVENT TERAKHIR
     const groups = new Map();
     filtered.forEach((entry) => {
       const fam = getModelFamily(entry.item.model) || "UNKNOWN";
@@ -946,32 +982,32 @@
     let groupNo = 0;
 
     [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([fam, entries]) => {
-      entries.sort((a, b) => eventOrderScore(a.item.event) - eventOrderScore(b.item.event));
+      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event)); // Terbaru/terakhir di atas
       groupNo += 1;
       const isExpanded = expandedFamilies.has(fam);
-      const childCount = entries.length - 1;
+      const olderCount = entries.length - 1;
 
       entries.forEach(({ item, idx }, pos) => {
-        const isFirst = pos === 0;
-        if (!isFirst && !isExpanded) return;
+        const isLatest = pos === 0;
+        if (!isLatest && !isExpanded) return;
 
         const st = getDeliveryStatus(item);
         const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
         const p = item.process || {};
         const del = item.delivery || {};
 
-        const noCell = isFirst
+        const noCell = isLatest
           ? `<td class="text-center" style="white-space:nowrap;">
-               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')" title="Buka/tutup event lanjutan ${escapeHtml(fam)}">
-                 <span>${childCount > 0 ? (isExpanded ? "▾" : "▸") : "•"}</span>
+               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')" title="Buka/tutup event sebelumnya ${escapeHtml(fam)}">
+                 <span>${olderCount > 0 ? (isExpanded ? "▾" : "▸") : "•"}</span>
                  <span>${groupNo}</span>
-                 ${childCount > 0 ? `<span class="tree-count">+${childCount}</span>` : ""}
+                 ${olderCount > 0 ? `<span class="tree-count">-${olderCount}</span>` : ""}
                </button>
              </td>`
-          : `<td class="text-center">↳ ${groupNo}.${pos + 1}</td>`;
+          : `<td class="text-center">↳ ${escapeHtml(item.event)}</td>`;
 
         rowsHtml.push(`
-          <tr class="${isFirst ? "group-parent" : "group-child"}">
+          <tr class="${isLatest ? "group-parent" : "group-child"}">
             ${noCell}
             <td><b>${escapeHtml(item.model)}</b><span class="model-sub">${escapeHtml(fam)}</span></td>
             <td class="text-center">${escapeHtml(item.event)}</td>
@@ -1025,26 +1061,77 @@
         options: { responsive: true, maintainAspectRatio: false }
       });
 
-      const byType = {};
+      // Pareto awal: Pure NG saja (merah); simpan rework per type untuk tooltip hover/tap
+      const pureByType = {};
+      const reworkByType = {};
       filtered.forEach(({ item }) => {
         (item.defects || []).forEach(d => {
-          const k = d.category === "NG Dikirim" ? `${d.type} (Rework)` : d.type;
-          byType[k] = (byType[k] || 0) + Number(d.qty || 0);
+          const k = String(d.type || "-").trim();
+          const q = Number(d.qty || 0);
+          if (isReworkCategory(d.category)) reworkByType[k] = (reworkByType[k] || 0) + q;
+          else pureByType[k] = (pureByType[k] || 0) + q;
         });
       });
-      const sorted = Object.entries(byType).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+      paretoReworkMap = new Map(Object.entries(reworkByType));
+      const sorted = Object.entries(pureByType).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
       if (chartParetoInstance) chartParetoInstance.destroy();
-      chartParetoInstance = new Chart(document.getElementById("chartPareto"), {
+      const paretoCanvas = document.getElementById("chartPareto");
+      chartParetoInstance = new Chart(paretoCanvas, {
         type: "bar",
         data: {
           labels: sorted.map(x => x[0]),
           datasets: [{
-            label: "Qty (pcs)",
+            label: "Pure NG (pcs)",
             data: sorted.map(x => x[1]),
-            backgroundColor: sorted.map(x => x[0].includes("(Rework)") ? "#f59e0b" : "#dc2626")
+            backgroundColor: "#dc2626"
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, indexAxis: "y" }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: "y",
+          plugins: {
+            tooltip: {
+              enabled: false,
+              external: (ctx) => {
+                const tooltipModel = ctx.tooltip;
+                if (!tooltipModel || tooltipModel.opacity === 0) {
+                  if (!pinnedTrigger) hideInfoTooltip(false);
+                  return;
+                }
+                const dp = tooltipModel.dataPoints && tooltipModel.dataPoints[0];
+                if (!dp) return;
+                const typeName = dp.label;
+                const pureVal = Number(dp.raw || 0);
+                const reworkVal = Number(paretoReworkMap.get(typeName) || 0);
+                const canvasRect = paretoCanvas.getBoundingClientRect();
+                const anchor = {
+                  getBoundingClientRect: () => ({
+                    left: canvasRect.left + tooltipModel.caretX - 6,
+                    top: canvasRect.top + tooltipModel.caretY - 6,
+                    width: 12,
+                    height: 12
+                  })
+                };
+                const html = `
+                  <div class="tip-title">${escapeHtml(typeName)}</div>
+                  <div class="tip-row"><span class="tip-tag-murni">Pure NG</span><b class="tip-qty-murni">${pureVal} pcs</b></div>
+                  <div class="tip-row"><span class="tip-tag-rework">Rework (NG Dikirim)</span><b class="tip-qty-rework">${reworkVal} pcs</b></div>
+                `;
+                infoTooltip.innerHTML = html;
+                infoTooltip.classList.add("show");
+                const r = anchor.getBoundingClientRect();
+                const tr = infoTooltip.getBoundingClientRect();
+                const left = Math.max(10, Math.min(r.left + 12, window.innerWidth - tr.width - 10));
+                const top = Math.max(10, Math.min(r.top - tr.height / 2, window.innerHeight - tr.height - 10));
+                infoTooltip.style.left = `${left}px`;
+                infoTooltip.style.top = `${top}px`;
+              }
+            }
+          }
+        }
       });
     } catch (e) {
       console.warn("Chart error:", e);

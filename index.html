@@ -152,7 +152,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 0.78rem;
-      min-width: 1040px;
+      min-width: 980px;
     }
     th, td {
       border: 1px solid var(--border);
@@ -172,6 +172,7 @@
     tbody tr:hover { background: #f8fafc; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
+    .model-sub { display: block; font-size: 0.68rem; color: var(--muted); font-weight: 600; }
 
     .status-pill {
       display: inline-block;
@@ -185,86 +186,50 @@
     .bg-delay { background: #dc2626; color: #fff; }
     .bg-open { background: #e2e8f0; color: #475569; }
 
-    /* Catatan NG Chip */
-    .ng-cell {
+    /* Interactive Chips (NG, WIP, Delay) */
+    .chip-cell {
       text-align: center;
       vertical-align: middle;
       white-space: nowrap;
     }
-    .ng-chip {
+    .chip-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       min-width: 34px;
       padding: 3px 9px;
       border-radius: 999px;
-      background: #fee2e2;
-      color: #b91c1c;
       font-weight: 700;
       font-size: 0.75rem;
-      border: 1px solid #fecaca;
       cursor: pointer;
       user-select: none;
+      border: 1px solid transparent;
     }
-    .ng-chip:hover { filter: brightness(0.95); }
-    .ng-chip.rework-only {
-      background: #fef3c7;
-      color: #b45309;
-      border-color: #fde68a;
-    }
-    .ng-chip.empty {
+    .chip-btn:hover { filter: brightness(0.95); }
+    .chip-empty {
       background: transparent;
       border-color: transparent;
       color: #94a3b8;
       cursor: default;
     }
 
-    /* WIP / FG Numeric Chip */
-    .wip-cell {
-      position: relative;
-      text-align: center;
-      vertical-align: middle;
-      white-space: nowrap;
-    }
-    .wip-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 34px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #e0f2fe;
-      color: #0369a1;
-      font-weight: 700;
-      font-size: 0.75rem;
-      border: 1px solid #bae6fd;
-      cursor: pointer;
-      user-select: none;
-    }
-    .wip-chip:hover { filter: brightness(0.95); }
-    .wip-chip.zero {
-      background: #f1f5f9;
-      color: #475569;
-      border-color: #cbd5e1;
-    }
-    .wip-chip.note {
-      background: #fef3c7;
-      color: #b45309;
-      border-color: #fde68a;
-    }
-    .wip-chip.empty {
-      background: transparent;
-      border-color: transparent;
-      color: #94a3b8;
-      cursor: default;
-    }
+    .ng-chip { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .ng-chip.rework-only { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+
+    .wip-chip { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .wip-chip.zero { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .wip-chip.manual { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+    .wip-chip.minus { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+    .delay-chip { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .delay-chip.note-only { background: #fef3c7; color: #b45309; border-color: #fde68a; }
 
     /* Shared Floating Tooltip */
     .info-tooltip {
       display: none;
       position: fixed;
       z-index: 250;
-      max-width: 300px;
+      max-width: 310px;
       padding: 9px 12px;
       border-radius: 8px;
       background: #0f172a;
@@ -333,6 +298,15 @@
     }
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group label { font-size: 0.74rem; font-weight: 600; color: #475569; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
     .defect-row {
       display: grid;
       grid-template-columns: 76px 1fr 145px 36px;
@@ -404,7 +378,7 @@
   <!-- Charts -->
   <section class="charts-grid">
     <div class="chart-card">
-      <h3>Running Qty vs Delivery Qty per Model</h3>
+      <h3>Running Qty vs Delivery Qty per Model (6-Char)</h3>
       <div class="chart-wrap"><canvas id="chartQty"></canvas></div>
     </div>
     <div class="chart-card">
@@ -416,13 +390,13 @@
   <!-- Toolbar -->
   <section class="toolbar">
     <div class="filters">
-      <select id="filterModel"><option value="ALL">Semua Model</option></select>
+      <select id="filterModel"><option value="ALL">Semua Model (6-Char)</option></select>
       <select id="filterDelivery">
         <option value="ALL">Semua Status Delivery</option>
         <option value="ONTIME">On Time / Early</option>
         <option value="DELAY">Delay</option>
       </select>
-      <input type="text" id="searchInput" placeholder="Cari event, type NG, remark..." />
+      <input type="text" id="searchInput" placeholder="Cari model, event, NG, WIP, delay..." />
     </div>
     <div class="edit-only-flex" style="gap:8px;">
       <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
@@ -440,10 +414,10 @@
             <th rowspan="2">Event</th>
             <th rowspan="2">Running Qty<br>(pcs)</th>
             <th colspan="6">Process</th>
-            <th rowspan="2" style="color:#b91c1c;">Catatan NG<br><small style="font-weight:400;">(Arahkan / Tap)</small></th>
-            <th rowspan="2">Status WIP / FG<br><small style="font-weight:400;">(Arahkan / Tap)</small></th>
+            <th rowspan="2" style="color:#b91c1c;">Catatan NG<br><small style="font-weight:400;">(Hover / Tap)</small></th>
+            <th rowspan="2">Status WIP / FG<br><small style="font-weight:400;">(Auto / Tap)</small></th>
             <th colspan="3">Delivery</th>
-            <th rowspan="2">Reason Delay</th>
+            <th rowspan="2">Reason Delay<br><small style="font-weight:400;">(Hover / Tap)</small></th>
             <th rowspan="2" class="edit-only">Aksi</th>
           </tr>
           <tr>
@@ -464,7 +438,7 @@
   </section>
 </main>
 
-<!-- Shared Floating Tooltip for Catatan NG & Status WIP / FG -->
+<!-- Shared Floating Tooltip -->
 <div id="infoTooltip" class="info-tooltip" role="tooltip"></div>
 
 <!-- Login Modal -->
@@ -532,12 +506,16 @@
 
     <div class="form-grid">
       <div class="form-group">
-        <label>Status WIP / FG (Remark / Sample)</label>
-        <textarea id="fWip" rows="2" placeholder="Contoh: Sisa 10 (6 untuk sample pe + 4 combine untuk event T5)"></textarea>
+        <label class="check-row">
+          <input type="checkbox" id="fWipManualEnabled" />
+          <span>Override WIP Manual (pcs)</span>
+        </label>
+        <input type="number" id="fWipManualQty" placeholder="Otomatis dari rumus" disabled />
+        <textarea id="fWip" rows="2" style="margin-top:4px;" placeholder="Catatan WIP / sample (tampil di tooltip)"></textarea>
       </div>
       <div class="form-group">
-        <label>Reason Delay</label>
-        <textarea id="fReason" rows="2"></textarea>
+        <label>Reason Delay (tampil di tooltip)</label>
+        <textarea id="fReason" rows="4" placeholder="Contoh: Cust. Approved delivery 15 nov"></textarea>
       </div>
     </div>
 
@@ -554,37 +532,41 @@
   const STORAGE_KEY = "npi_trial_dashboard_data_v1";
   const URL_KEY = "npi_trial_script_url_v1";
 
-  // 16 baris data awal sesuai Excel
   const defaultData = [
     {
       id: "75X358-7012_T1", model: "75X358-7012", event: "T1", runningQty: 40,
       process: { laser: "03-Aug-26", smt: "04-Aug-26", router: "06-Aug-26", coating: "07-Aug-26", rw: "10-Aug-26", oqc: "13-Aug-26" },
       defects: [{ qty: 6, type: "Floating", category: "NG Murni" }, { qty: 1, type: "Missing", category: "NG Murni" }, { qty: 1, type: "DW", category: "NG Murni" }],
-      wip: "", delivery: { plan: "2026-08-19", actual: "2026-08-18", qty: 22 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-08-19", actual: "2026-08-18", qty: 22 }, reasonDelay: ""
     },
     {
       id: "75X358-7012_T2", model: "75X358-7012", event: "T2", runningQty: 125,
       process: { laser: "28-Aug-26", smt: "28-Aug-26", router: "01-Sep-26", coating: "02-Sep-26", rw: "03-Sep-26", oqc: "07-Sep-26" },
       defects: [{ qty: 1, type: "MA LED24", category: "NG Murni" }, { qty: 1, type: "MS LED23", category: "NG Murni" }, { qty: 2, type: "FL CN", category: "NG Murni" }],
-      wip: "", delivery: { plan: "2026-09-16", actual: "2026-09-09", qty: 113 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-09-16", actual: "2026-09-09", qty: 113 }, reasonDelay: ""
     },
     {
       id: "75X358-7012_T3", model: "75X358-7012", event: "T3", runningQty: 50,
       process: { laser: "29-Sep-26", smt: "01-Oct-26", router: "02-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "07-Nov-26" },
       defects: [{ qty: 1, type: "FL IC", category: "NG Murni" }],
-      wip: "", delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 45 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 45 }, reasonDelay: ""
     },
     {
       id: "75X358-7013_T4", model: "75X358-7013", event: "T4", runningQty: 70,
       process: { laser: "04-Nov-26", smt: "05-Nov-26", router: "06-Nov-26", coating: "06-Nov-26", rw: "09-Nov-26", oqc: "10-Nov-26" },
       defects: [{ qty: 2, type: "SL LED", category: "NG Murni" }, { qty: 3, type: "LS Resistor", category: "NG Murni" }],
-      wip: "Sisa 10 (6 untuk sample pe + 4 combine untuk event T5)", delivery: { plan: "2026-11-13", actual: "2026-11-15", qty: 40 }, reasonDelay: "Cust. Approved delivery 15 nov"
+      wip: "Sisa 10 (6 untuk sample pe + 4 combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-11-13", actual: "2026-11-15", qty: 40 }, reasonDelay: "Cust. Approved delivery 15 nov"
     },
     {
       id: "75X358-7013_T5", model: "75X358-7013", event: "T5", runningQty: 70,
       process: { laser: "07-Dec-26", smt: "07-Dec-26", router: "08-Dec-26", coating: "09-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
       defects: [{ qty: 1, type: "FL CN", category: "NG Murni" }],
-      wip: "Sisa 13 pcs", delivery: { plan: "2026-12-18", actual: "2026-12-16", qty: 60 }, reasonDelay: ""
+      wip: "Sisa 13 pcs", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-12-18", actual: "2026-12-16", qty: 60 }, reasonDelay: ""
     },
     {
       id: "75X276-7011_T1", model: "75X276-7011", event: "T1", runningQty: 72,
@@ -595,63 +577,74 @@
         { qty: 1, type: "Missing TR14 & TR12", category: "NG Murni" },
         { qty: 1, type: "Solder Short IC2", category: "NG Murni" }
       ],
-      wip: "", delivery: { plan: "2026-08-21", actual: "2026-08-19", qty: 25 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-08-21", actual: "2026-08-19", qty: 25 }, reasonDelay: ""
     },
     {
       id: "75X276-7011_T2", model: "75X276-7011", event: "T2", runningQty: 84,
       process: { laser: "01-Sep-26", smt: "02-Sep-26", router: "03-Sep-26", coating: "07-Sep-26", rw: "08-Sep-26", oqc: "10-Sep-26" },
-      defects: [], wip: "", delivery: { plan: "2026-09-16", actual: "2026-09-14", qty: 63 }, reasonDelay: ""
+      defects: [], wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-09-16", actual: "2026-09-14", qty: 63 }, reasonDelay: ""
     },
     {
       id: "75X276-7011_T3", model: "75X276-7011", event: "T3", runningQty: 36,
       process: { laser: "02-Oct-26", smt: "02-Oct-26", router: "05-Oct-26", coating: "06-Oct-26", rw: "07-Oct-26", oqc: "08-Oct-26" },
       defects: [{ qty: 1, type: "1pcs LED Dirty (scrap)", category: "NG Murni" }],
-      wip: "", delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 33 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 33 }, reasonDelay: ""
     },
     {
       id: "75X276-7012_T4", model: "75X276-7012", event: "T4", runningQty: 60,
       process: { laser: "03-Nov-26", smt: "03-Nov-26", router: "04-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "09-Nov-26" },
       defects: [{ qty: 1, type: "MA C102", category: "NG Murni" }, { qty: 1, type: "DW CN1", category: "NG Murni" }],
-      wip: "Sisa 4 (combine untuk event T5)", delivery: { plan: "", actual: "2026-11-12", qty: 30 }, reasonDelay: "Cust. Approved delivery 12 nov"
+      wip: "Sisa 4 (combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "", actual: "2026-11-12", qty: 30 }, reasonDelay: "Cust. Approved delivery 12 nov"
     },
     {
       id: "75X276-7012_T5", model: "75X276-7012", event: "T5", runningQty: 36,
       process: { laser: "26-Nov-26", smt: "26-Nov-26", router: "27-Nov-26", coating: "27-Nov-26", rw: "30-Nov-26", oqc: "01-Dec-26" },
       defects: [{ qty: 12, type: "Sample AOI", category: "NG Murni" }, { qty: 12, type: "FL CN", category: "NG Murni" }],
-      wip: "1 lotout OQC led broken dari losepack T4, tidak ada sisa", delivery: { plan: "2026-12-02", actual: "2026-12-02", qty: 15 }, reasonDelay: ""
+      wip: "1 lotout OQC led broken dari losepack T4, tidak ada sisa", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-12-02", actual: "2026-12-02", qty: 15 }, reasonDelay: ""
     },
     {
       id: "75X276-7012_T6", model: "75X276-7012", event: "T6", runningQty: 84,
       process: { laser: "10-Dec-26", smt: "10-Dec-26", router: "14-Dec-26", coating: "14-Dec-26", rw: "14-Dec-26", oqc: "15-Dec-26" },
-      defects: [], wip: "Sisa 23 losepack (1 pcs untuk sample aji costing)", delivery: { plan: "2026-12-22", actual: "2026-12-18", qty: 60 }, reasonDelay: ""
+      defects: [], wip: "Sisa 23 losepack (1 pcs untuk sample aji costing)", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-12-22", actual: "2026-12-18", qty: 60 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T1", model: "75X530-7010", event: "T1", runningQty: 44,
       process: { laser: "22-Sep-26", smt: "23-Sep-26", router: "25-Sep-26", coating: "29-Sep-26", rw: "02-Oct-26", oqc: "07-Oct-26" },
       defects: [{ qty: 1, type: "1pcs Laser Barcode", category: "NG Murni" }],
-      wip: "", delivery: { plan: "2026-10-09", actual: "2026-10-09", qty: 29 }, reasonDelay: ""
+      wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-10-09", actual: "2026-10-09", qty: 29 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T1_add", model: "75X530-7010", event: "T1 add", runningQty: 28,
       process: { laser: "12-Oct-26", smt: "13-Oct-26", router: "14-Oct-26", coating: "15-Oct-26", rw: "16-Oct-26", oqc: "20-Oct-26" },
       defects: [{ qty: 1, type: "DP Resistor", category: "NG Murni" }, { qty: 1, type: "WP IC", category: "NG Murni" }, { qty: 1, type: "MS Transistor", category: "NG Murni" }],
-      wip: "sisa 3 lose pack", delivery: { plan: "2026-10-28", actual: "2026-10-27", qty: 21 }, reasonDelay: ""
+      wip: "sisa 3 lose pack", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-10-28", actual: "2026-10-27", qty: 21 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T2", model: "75X530-7010", event: "T2", runningQty: 24,
       process: { laser: "17-Nov-26", smt: "17-Nov-26", router: "19-Nov-26", coating: "19-Nov-26", rw: "23-Nov-26", oqc: "24-Nov-26" },
-      defects: [], wip: "sisa 7 losepack (kirim partial 7 pcs untuk T3 tgl 2 Des)", delivery: { plan: "2026-11-27", actual: "2026-11-27", qty: 20 }, reasonDelay: ""
+      defects: [], wip: "sisa 7 losepack (kirim partial 7 pcs untuk T3 tgl 2 Des)", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-11-27", actual: "2026-11-27", qty: 20 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T3", model: "75X530-7010", event: "T3", runningQty: 20,
       process: { laser: "03-Dec-26", smt: "04-Dec-26", router: "07-Dec-26", coating: "08-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
       defects: [{ qty: 1, type: "LS C26", category: "NG Murni" }],
-      wip: "Sisa 6 pcs (kirim partial 6 pcs untuk T4 tgl 16 Des)", delivery: { plan: "2026-12-14", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
+      wip: "Sisa 6 pcs (kirim partial 6 pcs untuk T4 tgl 16 Des)", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-12-14", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T4", model: "75X530-7010", event: "T4", runningQty: 48,
       process: { laser: "18-Dec-26", smt: "18-Dec-26", router: "21-Dec-26", coating: "21-Dec-26", rw: "22-Dec-26", oqc: "23-Dec-26" },
-      defects: [], wip: "", delivery: { plan: "2026-12-29", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
+      defects: [], wip: "", wipManualEnabled: false, wipManualQty: null,
+      delivery: { plan: "2026-12-29", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
     }
   ];
 
@@ -668,6 +661,50 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function getModelFamily(modelName) {
+    return String(modelName || "").trim().slice(0, 6).toUpperCase();
+  }
+
+  function getNgMurniQty(item) {
+    return (item.defects || []).reduce((sum, d) => d.category === "NG Dikirim" ? sum : sum + Number(d.qty || 0), 0);
+  }
+
+  function eventOrderScore(eventName) {
+    const s = String(eventName || "").trim().toUpperCase();
+    const m = /^T?(\d+)(.*)$/.exec(s);
+    if (!m) return 9999;
+    return Number(m[1]) * 10 + (m[2].includes("ADD") ? 1 : 0);
+  }
+
+  function computeWipMap(items) {
+    const grouped = new Map();
+    items.forEach((item, idx) => {
+      const fam = getModelFamily(item.model);
+      if (!grouped.has(fam)) grouped.set(fam, []);
+      grouped.get(fam).push({ item, idx });
+    });
+
+    const map = new Map();
+    grouped.forEach((entries) => {
+      entries.sort((a, b) => eventOrderScore(a.item.event) - eventOrderScore(b.item.event));
+      let prevWip = 0;
+      entries.forEach(({ item, idx }) => {
+        const runQty = Number(item.runningQty || 0);
+        const delQty = Number((item.delivery && item.delivery.qty) || 0);
+        const ngMurni = getNgMurniQty(item);
+        const prevWipUsed = prevWip;
+        const calcWip = prevWipUsed + runQty - delQty - ngMurni;
+
+        const isManual = Boolean(item.wipManualEnabled) && item.wipManualQty !== null && item.wipManualQty !== "" && !Number.isNaN(Number(item.wipManualQty));
+        const finalWip = isManual ? Number(item.wipManualQty) : calcWip;
+
+        map.set(idx, { finalWip, calcWip, prevWipUsed, runQty, delQty, ngMurni, isManual });
+        prevWip = finalWip;
+      });
+    });
+    return map;
   }
 
   function getScriptUrl() {
@@ -716,58 +753,45 @@
     return actual.key > plan.key ? "DELAY" : "ONTIME";
   }
 
-  function extractWipNumber(wipText) {
-    const raw = String(wipText || "").trim();
-    if (!raw) return null;
-    if (/(tidak\s+ada\s+sisa|tak\s+ada\s+sisa|sisa\s*0|nihil|habis)/i.test(raw)) return 0;
-    const mSisa = /\bsisa\s*(?:sebanyak\s*)?(\d+)/i.exec(raw);
-    if (mSisa) return Number(mSisa[1]);
-    const cleaned = raw
-      .replace(/\b(?:event|trial|lotout|oqc|rev|model)\s*[a-z]*\d+\b/gi, " ")
-      .replace(/\b(?:lose\s*pack|losepack)\s*[a-z]*\d+\b/gi, " ");
-    const mAny = /(\d+)/.exec(cleaned);
-    return mAny ? Number(mAny[1]) : "Note";
-  }
-
-  function renderWipCell(wipText) {
-    const raw = String(wipText || "").trim();
-    if (!raw) return `<td class="wip-cell"><span class="wip-chip empty">-</span></td>`;
-    const val = extractWipNumber(raw);
-    const extraClass = val === 0 ? "zero" : val === "Note" ? "note" : "";
-    return `
-      <td class="wip-cell">
-        <button type="button" class="wip-chip ${extraClass}" data-wip="${escapeHtml(raw)}">${val}</button>
-      </td>
-    `;
-  }
-
-  function buildNgTooltipHtml(defects) {
-    const rows = defects.map(d => {
-      const isRework = d.category === "NG Dikirim";
-      const cls = isRework ? "tip-tag-rework" : "tip-tag-murni";
-      const label = isRework ? "Rework" : "Murni";
-      return `
-        <div class="tip-row">
-          <span>${escapeHtml(d.type || "-")} <small class="${cls}">(${label})</small></span>
-          <b>${Number(d.qty || 0)}</b>
-        </div>
-      `;
-    }).join("");
-    return `<div class="tip-title">Rincian Catatan NG</div>${rows}`;
-  }
-
   function renderNgCell(defects) {
     const list = Array.isArray(defects) ? defects.filter(d => Number(d.qty || 0) > 0 || d.type) : [];
-    if (!list.length) return `<td class="ng-cell"><span class="ng-chip empty">-</span></td>`;
+    if (!list.length) return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
     const totalQty = list.reduce((sum, d) => sum + Number(d.qty || 0), 0);
     const hasMurni = list.some(d => d.category !== "NG Dikirim");
-    const chipClass = hasMurni ? "" : "rework-only";
-    const tipHtml = buildNgTooltipHtml(list);
-    return `
-      <td class="ng-cell">
-        <button type="button" class="ng-chip ${chipClass}" data-tip-html="${escapeHtml(tipHtml)}">${totalQty}</button>
-      </td>
+    const cls = hasMurni ? "ng-chip" : "ng-chip rework-only";
+    const rows = list.map(d => {
+      const isRework = d.category === "NG Dikirim";
+      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${isRework ? "tip-tag-rework" : "tip-tag-murni"}">(${isRework ? "Rework" : "Murni"})</small></span><b>${Number(d.qty || 0)}</b></div>`;
+    }).join("");
+    const tipHtml = `<div class="tip-title">Rincian Catatan NG</div>${rows}`;
+    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${totalQty}</button></td>`;
+  }
+
+  function renderWipCell(item, calc) {
+    const note = String(item.wip || "").trim();
+    const val = calc ? calc.finalWip : 0;
+    const cls = calc?.isManual ? "wip-chip manual" : val < 0 ? "wip-chip minus" : val === 0 ? "wip-chip zero" : "wip-chip";
+    const formula = calc
+      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.ngMurni} (NG Murni) = ${calc.calcWip}`
+      : "";
+    const tipHtml = `
+      <div class="tip-title">Status WIP / FG (${calc?.isManual ? "Manual" : "Auto"})</div>
+      <div><b>${val} pcs</b></div>
+      <div style="color:#cbd5e1;margin-top:3px;">${escapeHtml(formula)}</div>
+      ${note ? `<div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;">${escapeHtml(note)}</div>` : ""}
     `;
+    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${val}</button></td>`;
+  }
+
+  function renderDelayCell(item, delStatus) {
+    const reason = String(item.reasonDelay || "").trim();
+    if (!reason && delStatus !== "DELAY") {
+      return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
+    }
+    const label = delStatus === "DELAY" ? "Delay" : "Note";
+    const cls = delStatus === "DELAY" ? "delay-chip" : "delay-chip note-only";
+    const tipHtml = `<div class="tip-title">Reason Delay</div><div>${escapeHtml(reason || "Terlambat dari jadwal plan")}</div>`;
+    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${label}</button></td>`;
   }
 
   async function pullFromCloud() {
@@ -819,22 +843,22 @@
   function populateModelFilter() {
     const sel = document.getElementById("filterModel");
     const cur = sel.value;
-    const models = [...new Set(data.map(d => d.model))].sort();
-    sel.innerHTML = '<option value="ALL">Semua Model</option>' +
-      models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-    if (models.includes(cur)) sel.value = cur;
+    const families = [...new Set(data.map(d => getModelFamily(d.model)).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="ALL">Semua Model (6-Char)</option>' +
+      families.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+    if (families.includes(cur)) sel.value = cur;
   }
 
   function getFilteredData() {
-    const model = document.getElementById("filterModel").value;
+    const fam = document.getElementById("filterModel").value;
     const del = document.getElementById("filterDelivery").value;
     const q = document.getElementById("searchInput").value.toLowerCase();
     return data.map((item, idx) => ({ item, idx })).filter(({ item }) => {
-      if (model !== "ALL" && item.model !== model) return false;
+      if (fam !== "ALL" && getModelFamily(item.model) !== fam) return false;
       if (del !== "ALL" && getDeliveryStatus(item) !== del) return false;
       if (q) {
         const hay = [
-          item.model, item.event, item.wip, item.reasonDelay,
+          item.model, getModelFamily(item.model), item.event, item.wip, item.reasonDelay,
           ...(item.defects || []).map(d => d.type)
         ].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
@@ -846,6 +870,7 @@
   function render() {
     hideInfoTooltip(true);
     populateModelFilter();
+    const wipMap = computeWipMap(data);
     const filtered = getFilteredData();
 
     let totalRun = 0, totalDel = 0, ngMurni = 0, ngRework = 0, otdDone = 0, otdOnTime = 0;
@@ -862,7 +887,7 @@
     });
 
     document.getElementById("kpiEvents").textContent = filtered.length;
-    document.getElementById("kpiModels").textContent = `${new Set(filtered.map(x => x.item.model)).size} Model`;
+    document.getElementById("kpiModels").textContent = `${new Set(filtered.map(x => getModelFamily(x.item.model))).size} Model (6-Char)`;
     document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
     document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
     document.getElementById("kpiNgMurni").textContent = ngMurni.toLocaleString();
@@ -874,13 +899,14 @@
     tbody.innerHTML = filtered.map(({ item, idx }, i) => {
       const st = getDeliveryStatus(item);
       const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
+      const fam = getModelFamily(item.model);
       const p = item.process || {};
       const del = item.delivery || {};
 
       return `
         <tr>
           <td class="text-center">${i + 1}</td>
-          <td><b>${escapeHtml(item.model)}</b></td>
+          <td><b>${escapeHtml(item.model)}</b><span class="model-sub">${escapeHtml(fam)}</span></td>
           <td class="text-center">${escapeHtml(item.event)}</td>
           <td class="text-right"><b>${Number(item.runningQty || 0)}</b></td>
           <td class="text-center">${escapeHtml(p.laser || "-")}</td>
@@ -890,11 +916,11 @@
           <td class="text-center">${escapeHtml(p.rw || "-")}</td>
           <td class="text-center">${escapeHtml(p.oqc || "-")}</td>
           ${renderNgCell(item.defects)}
-          ${renderWipCell(item.wip)}
+          ${renderWipCell(item, wipMap.get(idx))}
           <td class="text-center">${escapeHtml(formatDate(del.plan))}</td>
           <td class="text-center"><span class="status-pill ${actClass}">${escapeHtml(formatDate(del.actual))}</span></td>
           <td class="text-right"><b>${del.qty === "" || del.qty === undefined || del.qty === null ? "-" : Number(del.qty)}</b></td>
-          <td>${escapeHtml(item.reasonDelay || "")}</td>
+          ${renderDelayCell(item, st)}
           <td class="edit-only text-center" style="white-space:nowrap;">
             <button class="btn-light btn-sm" onclick="openEditModal(${idx})">Edit</button>
             <button class="btn-danger btn-sm" onclick="deleteEvent(${idx})">Hapus</button>
@@ -907,31 +933,24 @@
   }
 
   function renderCharts(filtered) {
-    if (typeof Chart === "undefined") {
-      document.querySelectorAll(".chart-wrap").forEach(el => {
-        if (!el.dataset.fallback) {
-          el.dataset.fallback = "1";
-          el.innerHTML = '<div style="padding:24px;color:#64748b;font-size:0.82rem;text-align:center;">Grafik belum tampil (CDN Chart.js tidak terjangkau). Tabel &amp; KPI tetap aktif.</div>';
-        }
-      });
-      return;
-    }
+    if (typeof Chart === "undefined") return;
     try {
-      const byModel = {};
+      const byFamily = {};
       filtered.forEach(({ item }) => {
-        if (!byModel[item.model]) byModel[item.model] = { run: 0, del: 0 };
-        byModel[item.model].run += Number(item.runningQty || 0);
-        byModel[item.model].del += Number((item.delivery && item.delivery.qty) || 0);
+        const fam = getModelFamily(item.model) || "UNKNOWN";
+        if (!byFamily[fam]) byFamily[fam] = { run: 0, del: 0 };
+        byFamily[fam].run += Number(item.runningQty || 0);
+        byFamily[fam].del += Number((item.delivery && item.delivery.qty) || 0);
       });
-      const mLabels = Object.keys(byModel);
+      const labels = Object.keys(byFamily).sort();
       if (chartQtyInstance) chartQtyInstance.destroy();
       chartQtyInstance = new Chart(document.getElementById("chartQty"), {
         type: "bar",
         data: {
-          labels: mLabels,
+          labels,
           datasets: [
-            { label: "Running Qty", data: mLabels.map(m => byModel[m].run), backgroundColor: "#2563eb" },
-            { label: "Delivery Qty", data: mLabels.map(m => byModel[m].del), backgroundColor: "#16a34a" }
+            { label: "Running Qty", data: labels.map(m => byFamily[m].run), backgroundColor: "#2563eb" },
+            { label: "Delivery Qty", data: labels.map(m => byFamily[m].del), backgroundColor: "#16a34a" }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false }
@@ -963,24 +982,18 @@
     }
   }
 
-  // Tooltip Hover (PC) & Tap (iPhone) untuk Catatan NG & Status WIP / FG
+  // Tooltip Hover (PC) & Tap (iPhone)
   const infoTooltip = document.getElementById("infoTooltip");
   let pinnedTrigger = null;
 
   function showInfoTooltip(el, pin = false) {
-    if (!el || !infoTooltip) return;
-    const htmlTip = el.getAttribute("data-tip-html");
-    const plainWip = el.getAttribute("data-wip");
-    if (!htmlTip && !plainWip) return;
-
-    infoTooltip.innerHTML = htmlTip
-      ? htmlTip
-      : `<div class="tip-title">Status WIP / FG</div><div>${escapeHtml(plainWip)}</div>`;
+    const htmlTip = el?.getAttribute?.("data-tip-html");
+    if (!htmlTip || !infoTooltip) return;
+    infoTooltip.innerHTML = htmlTip;
     infoTooltip.classList.add("show");
 
     const rect = el.getBoundingClientRect();
     const tipRect = infoTooltip.getBoundingClientRect();
-
     let left = rect.left + rect.width / 2 - tipRect.width / 2;
     left = Math.max(10, Math.min(left, window.innerWidth - tipRect.width - 10));
 
@@ -999,17 +1012,15 @@
   }
 
   document.addEventListener("mouseover", (e) => {
-    const trg = e.target?.closest?.(".wip-chip[data-wip], .ng-chip[data-tip-html]");
+    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
     if (trg && !pinnedTrigger) showInfoTooltip(trg, false);
   });
-
   document.addEventListener("mouseout", (e) => {
-    const trg = e.target?.closest?.(".wip-chip[data-wip], .ng-chip[data-tip-html]");
+    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
     if (trg && !pinnedTrigger) hideInfoTooltip(false);
   });
-
   document.addEventListener("click", (e) => {
-    const trg = e.target?.closest?.(".wip-chip[data-wip], .ng-chip[data-tip-html]");
+    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
     if (trg) {
       if (pinnedTrigger === trg) hideInfoTooltip(true);
       else showInfoTooltip(trg, true);
@@ -1017,15 +1028,19 @@
     }
     if (!e.target?.closest?.("#infoTooltip")) hideInfoTooltip(true);
   });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideInfoTooltip(true);
-  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideInfoTooltip(true); });
   window.addEventListener("scroll", () => hideInfoTooltip(true), true);
 
-  // Modals
+  // Modals & Form
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  const wipManualChk = document.getElementById("fWipManualEnabled");
+  const wipManualInp = document.getElementById("fWipManualQty");
+  wipManualChk.onchange = () => {
+    wipManualInp.disabled = !wipManualChk.checked;
+    if (!wipManualChk.checked) wipManualInp.value = "";
+  };
 
   function addDefectRow(d = { qty: 1, type: "", category: "NG Murni" }) {
     const div = document.createElement("div");
@@ -1048,8 +1063,10 @@
     document.getElementById("defectContainer").innerHTML = "";
     if (idx === -1) {
       document.getElementById("eventModalTitle").textContent = "Tambah Trial Event";
-      ["fModel","fEvent","fRunQty","fLaser","fSmt","fRouter","fCoating","fRw","fOqc","fDelPlan","fDelActual","fDelQty","fWip","fReason"]
+      ["fModel","fEvent","fRunQty","fLaser","fSmt","fRouter","fCoating","fRw","fOqc","fDelPlan","fDelActual","fDelQty","fWip","fReason","fWipManualQty"]
         .forEach(id => document.getElementById(id).value = "");
+      wipManualChk.checked = false;
+      wipManualInp.disabled = true;
     } else {
       const it = data[idx];
       document.getElementById("eventModalTitle").textContent = `Edit ${it.model} (${it.event})`;
@@ -1069,6 +1086,10 @@
       document.getElementById("fDelQty").value = d.qty ?? "";
       document.getElementById("fWip").value = it.wip || "";
       document.getElementById("fReason").value = it.reasonDelay || "";
+      const hasManual = Boolean(it.wipManualEnabled) && it.wipManualQty !== null && it.wipManualQty !== undefined && it.wipManualQty !== "";
+      wipManualChk.checked = hasManual;
+      wipManualInp.disabled = !hasManual;
+      wipManualInp.value = hasManual ? Number(it.wipManualQty) : "";
       (it.defects || []).forEach(x => addDefectRow(x));
     }
     openModal("eventModal");
@@ -1083,8 +1104,7 @@
 
   document.getElementById("btnLoginToggle").onclick = () => {
     if (isAdmin) {
-      isAdmin = false;
-      sessionPass = "";
+      isAdmin = false; sessionPass = "";
       document.body.classList.remove("is-admin");
       document.getElementById("modeBadge").textContent = "Read-Only Mode";
       document.getElementById("modeBadge").className = "badge-mode mode-read";
@@ -1098,8 +1118,7 @@
   document.getElementById("btnSubmitLogin").onclick = () => {
     const pass = document.getElementById("adminPassword").value;
     if (!pass) return alert("Masukkan password!");
-    sessionPass = pass;
-    isAdmin = true;
+    sessionPass = pass; isAdmin = true;
     document.body.classList.add("is-admin");
     document.getElementById("modeBadge").textContent = "Admin / Edit Mode";
     document.getElementById("modeBadge").className = "badge-mode mode-edit";
@@ -1136,6 +1155,7 @@
       }))
       .filter(d => d.qty > 0 && d.type);
 
+    const manualEnabled = wipManualChk.checked && wipManualInp.value !== "";
     const record = {
       id: `${model}_${event}`.replace(/\s+/g, "_"),
       model, event,
@@ -1150,6 +1170,8 @@
       },
       defects,
       wip: document.getElementById("fWip").value.trim(),
+      wipManualEnabled: manualEnabled,
+      wipManualQty: manualEnabled ? Number(wipManualInp.value) : null,
       delivery: {
         plan: document.getElementById("fDelPlan").value,
         actual: document.getElementById("fDelActual").value,
@@ -1175,9 +1197,7 @@
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = "npi-trial-data.json";
-    a.click();
+    a.href = url; a.download = "npi-trial-data.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -1186,18 +1206,10 @@
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (Array.isArray(parsed)) {
-        data = parsed;
-        render();
-        await pushToCloud();
-      } else {
-        alert("Format JSON harus berupa array data event.");
-      }
-    } catch {
-      alert("JSON tidak valid.");
-    } finally {
-      e.target.value = "";
-    }
+      if (Array.isArray(parsed)) { data = parsed; render(); await pushToCloud(); }
+      else alert("Format JSON harus berupa array data event.");
+    } catch { alert("JSON tidak valid."); }
+    finally { e.target.value = ""; }
   };
 
   render();

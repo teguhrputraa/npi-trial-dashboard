@@ -7,16 +7,18 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #eef2f7;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --danger: #dc2626;
-      --rework: #ea580c;
+      --navy: #1e3a8a;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --scrap: #dc2626;
+      --rework: #f59e0b;
+      --sample: #7c3aed;
       --success: #16a34a;
-      --border: #e2e8f0;
+      --border: #dbe3ee;
       --radius: 12px;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -24,9 +26,9 @@
 
     /* Header */
     header {
-      background: #0f172a;
+      background: linear-gradient(90deg, #172554 0%, #1d4ed8 100%);
       color: #fff;
-      padding: 14px 20px;
+      padding: 13px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -35,119 +37,154 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
     }
-    .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
-    .brand p { margin: 2px 0 0; font-size: 0.76rem; color: #94a3b8; }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: rgba(255,255,255,0.14);
+      display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { margin: 1px 0 0; font-size: 0.74rem; color: #dbeafe; }
 
-    .badge-mode {
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.74rem; color: #e2e8f0;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255,255,255,0.18);
     }
-    .mode-read { background: #334155; color: #e2e8f0; }
-    .mode-edit { background: #16a34a; color: #fff; }
-    .sync-status {
-      font-size: 0.74rem;
-      color: #cbd5e1;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: #1e293b;
+    .dot-sync { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 600;
+      background: rgba(255,255,255,0.14); color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
     }
+    .mode-pill.is-edit { background: #16a34a; border-color: #22c55e; }
 
     button, .btn {
-      cursor: pointer;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 7px 11px; font-size: 0.78rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px;
       transition: 0.15s ease;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
     .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-outline { background: transparent; border: 1px solid #475569; color: #f8fafc; }
-    .btn-outline:hover { background: #1e293b; }
+    .btn-danger { background: var(--scrap); color: #fff; }
+    .btn-outline {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.2); }
     .btn-light { background: #e2e8f0; color: #0f172a; }
-    .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
+    .btn-light:hover { background: #cbd5e1; }
+    .btn-sm { padding: 4px 8px; font-size: 0.73rem; }
 
-    main { max-width: 1480px; margin: 18px auto; padding: 0 14px 40px; }
+    main { max-width: 1500px; margin: 16px auto; padding: 0 14px 42px; }
 
     /* KPI Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .kpi-card {
       background: var(--card);
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
-    .kpi-label {
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
+    .kpi-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: grid; place-items: center; flex-shrink: 0;
     }
-    .kpi-value { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; }
-    .kpi-sub { font-size: 0.74rem; color: var(--muted); }
+    .ic-blue { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .ic-green { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .ic-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .ic-indigo { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .ic-teal { background: #f0fdfa; color: #0d9488; border: 1px solid #99f6e4; }
+    .kpi-label { font-size: 0.73rem; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 1.48rem; font-weight: 800; line-height: 1.15; margin: 2px 0; }
+    .kpi-sub { font-size: 0.72rem; color: var(--muted); }
 
     /* Charts */
     .charts-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .charts-grid { grid-template-columns: 1fr; } }
     .chart-card {
       background: var(--card);
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      padding: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
-    .chart-card-head {
-      display: flex;
-      justify-content: space-between;
+    .chart-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    }
+    .chart-title {
+      display: inline-flex; align-items: center; gap: 7px;
+      margin: 0; font-size: 0.92rem; font-weight: 700; color: #0f172a;
+    }
+    .chart-legend { display: inline-flex; align-items: center; gap: 12px; font-size: 0.73rem; color: var(--muted); }
+    .lg-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+    .chart-wrap { position: relative; height: 245px; }
+
+    /* Donut Side Layout */
+    .donut-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+      height: 245px;
     }
-    .chart-card h3 { margin: 0; font-size: 0.92rem; }
-    .chart-hint { font-size: 0.72rem; color: var(--muted); }
-    .chart-wrap { position: relative; height: 250px; }
+    .donut-wrap { position: relative; height: 225px; }
+    .donut-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .donut-center b { font-size: 1.35rem; font-weight: 800; color: #0f172a; line-height: 1.1; }
+    .donut-center span { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; font-size: 0.76rem; }
+    .donut-leg-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .donut-leg-left { display: inline-flex; align-items: center; gap: 7px; }
+    .donut-circle { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
     /* Toolbar */
     .toolbar {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
+      padding: 10px 14px;
+      display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
     }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select, textarea {
-      padding: 7px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      background: #fff;
+    .filter-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.76rem; font-weight: 700; color: #334155; margin-right: 2px;
     }
+    input, select, textarea {
+      padding: 6px 10px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.8rem; background: #fff;
+    }
+    .toolbar-note { font-size: 0.73rem; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
 
     /* Table */
     .table-card {
@@ -155,149 +192,74 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
     .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.78rem;
-      min-width: 980px;
-    }
-    th, td {
-      border: 1px solid var(--border);
-      padding: 7px 8px;
-      vertical-align: top;
-      text-align: left;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 1020px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px 8px; vertical-align: middle; text-align: left; }
     thead th {
-      background: #f8fafc;
-      font-weight: 700;
-      text-align: center;
-      vertical-align: middle;
-      color: #1e293b;
-      position: sticky;
-      top: 0;
+      background: #f8fafc; font-weight: 700; text-align: center;
+      color: #1e293b; position: sticky; top: 0; z-index: 5;
     }
-    tbody tr:hover { background: #f8fafc; }
     tbody tr.group-parent { background: #ffffff; font-weight: 500; }
     tbody tr.group-child { background: #f8fafc; }
-    tbody tr.group-child td:first-child { color: #64748b; font-size: 0.72rem; }
+    tbody tr:hover { background: #eff6ff; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
-    .model-sub { display: block; font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .model-sub { display: block; font-size: 0.67rem; color: var(--muted); font-weight: 600; }
 
     .tree-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      background: #e2e8f0;
-      color: #0f172a;
-      border-radius: 6px;
-      padding: 2px 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border: 1px solid #cbd5e1;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #eff6ff; color: #1d4ed8;
+      border: 1px solid #bfdbfe; border-radius: 6px;
+      padding: 2px 7px; font-size: 0.73rem; font-weight: 700;
     }
-    .tree-toggle:hover { background: #cbd5e1; }
+    .tree-toggle:hover { background: #dbeafe; }
     .tree-count {
-      font-size: 0.66rem;
-      color: #475569;
-      background: #fff;
-      border-radius: 999px;
-      padding: 0 5px;
-      border: 1px solid #cbd5e1;
+      font-size: 0.65rem; background: #fff; color: #334155;
+      border: 1px solid #cbd5e1; border-radius: 999px; padding: 0 5px;
     }
 
     .status-pill {
-      display: inline-block;
-      padding: 3px 7px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.72rem;
-      white-space: nowrap;
+      display: inline-block; padding: 3px 7px; border-radius: 6px;
+      font-weight: 700; font-size: 0.72rem; white-space: nowrap;
     }
     .bg-ontime { background: #fef08a; color: #854d0e; }
     .bg-delay { background: #dc2626; color: #fff; }
     .bg-open { background: #e2e8f0; color: #475569; }
 
-    /* Interactive Chips (NG, WIP, Delay) */
-    .chip-cell {
-      text-align: center;
-      vertical-align: middle;
-      white-space: nowrap;
-    }
+    /* Chips */
+    .chip-cell { text-align: center; white-space: nowrap; }
     .chip-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 34px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.75rem;
-      cursor: pointer;
-      user-select: none;
-      border: 1px solid transparent;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 34px; padding: 3px 9px; border-radius: 999px;
+      font-weight: 700; font-size: 0.74rem; cursor: pointer;
+      border: 1px solid transparent; user-select: none;
     }
-    .chip-btn:hover { filter: brightness(0.95); }
-    .chip-empty {
-      background: transparent;
-      border-color: transparent;
-      color: #94a3b8;
-      cursor: default;
-    }
-
-    .ng-chip.pure-ng { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-    .ng-chip.rework-hidden { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
-
-    .wip-chip { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .chip-empty { background: transparent; color: #94a3b8; cursor: default; }
+    .ng-chip.scrap-on { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .ng-chip.scrap-zero { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+    .wip-chip { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
     .wip-chip.zero { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-    .wip-chip.manual { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+    .wip-chip.manual { background: #f3e8ff; color: #6d28d9; border-color: #ddd6fe; }
     .wip-chip.minus { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-
     .delay-chip { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
     .delay-chip.note-only { background: #fef3c7; color: #b45309; border-color: #fde68a; }
 
-    /* Shared Floating Tooltip */
+    /* Floating Tooltip */
     .info-tooltip {
-      display: none;
-      position: fixed;
-      z-index: 250;
-      max-width: 320px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.75rem;
-      line-height: 1.45;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
-      pointer-events: none;
-      text-align: left;
-      white-space: normal;
-      overflow-wrap: break-word;
+      display: none; position: fixed; z-index: 260; max-width: 330px;
+      padding: 10px 12px; border-radius: 9px;
+      background: #0f172a; color: #f8fafc; font-size: 0.75rem; line-height: 1.45;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.32);
+      pointer-events: none; white-space: normal; overflow-wrap: break-word;
     }
     .info-tooltip.show { display: block; }
-    .tip-title {
-      font-weight: 700;
-      font-size: 0.72rem;
-      color: #93c5fd;
-      margin-bottom: 5px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .tip-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 3px;
-    }
-    .tip-row:last-child { margin-bottom: 0; }
-    .tip-tag-rework { color: #fb923c; font-weight: 700; }
-    .tip-tag-murni { color: #fca5a5; font-weight: 700; }
-    .tip-qty-rework { color: #fb923c; }
-    .tip-qty-murni { color: #fecaca; }
+    .tip-title { font-weight: 700; font-size: 0.71rem; color: #93c5fd; margin-bottom: 5px; text-transform: uppercase; }
+    .tip-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 3px; }
+    .tip-scrap { color: #fca5a5; font-weight: 700; }
+    .tip-rework { color: #fbbf24; font-weight: 700; }
+    .tip-sample { color: #c4b5fd; font-weight: 700; }
 
     /* Admin Visibility */
     .edit-only { display: none; }
@@ -305,73 +267,44 @@
     .edit-only-flex { display: none; }
     body.is-admin .edit-only-flex { display: inline-flex; }
 
-    /* Modal */
+    /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15,23,42,0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 14px;
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 120; padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff;
-      border-radius: 14px;
-      width: 100%;
-      max-width: 780px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 18px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      background: #fff; border-radius: 14px; width: 100%; max-width: 780px;
+      max-height: 92vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
     }
     .modal h2 { margin: 0 0 12px; font-size: 1.05rem; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
-    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group label { font-size: 0.74rem; font-weight: 600; color: #475569; }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 4px;
-    }
-    .defect-row {
-      display: grid;
-      grid-template-columns: 76px 1fr 145px 36px;
-      gap: 6px;
-      margin-bottom: 6px;
-      align-items: center;
-    }
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 14px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
+    .check-row { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 600; color: #334155; }
+    .defect-row { display: grid; grid-template-columns: 76px 1fr 165px 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
   </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <h1>NPI Trial Production Dashboard</h1>
-    <p>Monitoring New Product Development — Plan, Process, NG &amp; Delivery</p>
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 21h18M5 21V10l5 3V9l5 3V5h6v16"/>
+      </svg>
+    </div>
+    <div>
+      <h1>NPI Trial Production Dashboard</h1>
+      <p>Production Monitoring &amp; Status Report</p>
+    </div>
   </div>
   <div class="header-actions">
-    <span id="syncStatus" class="sync-status">Local / Belum Sync</span>
-    <span id="modeBadge" class="badge-mode mode-read">Read-Only Mode</span>
+    <span class="sync-pill"><span class="dot-sync"></span><span id="syncStatus">Local / Belum Sync</span></span>
+    <span id="modeBadge" class="mode-pill">Read-Only Mode</span>
     <button class="btn-outline" id="btnRefresh">Refresh</button>
     <button class="btn-outline" id="btnExport">Export JSON</button>
     <label class="btn btn-outline edit-only-flex" style="margin:0;">
@@ -387,62 +320,135 @@
   <!-- KPI Cards -->
   <section class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-label">Total Event Trial</div>
-      <div class="kpi-value" id="kpiEvents">0</div>
-      <div class="kpi-sub" id="kpiModels">0 Model</div>
+      <div class="kpi-icon ic-blue">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total Model</div>
+        <div class="kpi-value" id="kpiModels">0</div>
+        <div class="kpi-sub" id="kpiEvents">0 Event Trial</div>
+      </div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Total Running Qty</div>
-      <div class="kpi-value" id="kpiRunning">0</div>
-      <div class="kpi-sub">pcs berjalan</div>
+      <div class="kpi-icon ic-green">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total Running Qty</div>
+        <div class="kpi-value" id="kpiRunning">0</div>
+        <div class="kpi-sub">Unit berjalan</div>
+      </div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Total Delivery Qty</div>
-      <div class="kpi-value" id="kpiDelivery">0</div>
-      <div class="kpi-sub">pcs terkirim</div>
+      <div class="kpi-icon ic-red">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total NG (scrap)</div>
+        <div class="kpi-value" style="color:var(--scrap);" id="kpiNgScrap">0</div>
+        <div class="kpi-sub" id="kpiNgSub">Rework &amp; sample di tooltip</div>
+      </div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Total Pure NG</div>
-      <div class="kpi-value" style="color:var(--danger);" id="kpiNgMurni">0</div>
-      <div class="kpi-sub" id="kpiNgRework">Hover/Tap NG untuk rework</div>
+      <div class="kpi-icon ic-indigo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-label">On Time Delivery</div>
+        <div class="kpi-value" style="color:var(--blue);" id="kpiOtd">0%</div>
+        <div class="kpi-sub" id="kpiOtdSub">0 / 0 event</div>
+      </div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">On-Time Delivery</div>
-      <div class="kpi-value" style="color:var(--success);" id="kpiOtd">0%</div>
-      <div class="kpi-sub" id="kpiOtdSub">0 / 0 event</div>
+      <div class="kpi-icon ic-teal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total Delivery Qty</div>
+        <div class="kpi-value" style="color:var(--success);" id="kpiDelivery">0</div>
+        <div class="kpi-sub">Unit terkirim</div>
+      </div>
     </div>
   </section>
 
   <!-- Charts -->
   <section class="charts-grid">
     <div class="chart-card">
-      <h3>Running Qty vs Delivery Qty per Model (6-Char)</h3>
-      <div class="chart-wrap"><canvas id="chartQty"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-card-head">
-        <h3>Pareto Defect (Pure NG)</h3>
-        <span class="chart-hint">Hover/tap bar untuk detail Rework (orange)</span>
+      <div class="chart-head">
+        <h3 class="chart-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          Production Trend
+        </h3>
+        <div class="chart-legend">
+          <span><i class="lg-dot" style="background:#2563eb;"></i>Running Qty</span>
+          <span><i class="lg-dot" style="background:#dc2626;"></i>NG (scrap)</span>
+        </div>
       </div>
-      <div class="chart-wrap"><canvas id="chartPareto"></canvas></div>
+      <div class="chart-wrap"><canvas id="chartTrend"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <h3 class="chart-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+          </svg>
+          NG by Category
+        </h3>
+        <span class="chart-legend">Hover/tap untuk detail</span>
+      </div>
+      <div class="donut-layout">
+        <div class="donut-wrap">
+          <canvas id="chartDonut"></canvas>
+          <div class="donut-center">
+            <b id="donutTotal">0</b>
+            <span>NG (scrap)</span>
+          </div>
+        </div>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
     </div>
   </section>
 
   <!-- Toolbar -->
   <section class="toolbar">
     <div class="filters">
-      <select id="filterModel"><option value="ALL">Semua Model (6-Char)</option></select>
+      <span class="filter-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filter Data:
+      </span>
+      <select id="filterModel"><option value="ALL">All Model (6-Char)</option></select>
       <select id="filterDelivery">
-        <option value="ALL">Semua Status Delivery</option>
+        <option value="ALL">All Status Delivery</option>
         <option value="ONTIME">On Time / Early</option>
         <option value="DELAY">Delay</option>
       </select>
       <input type="text" id="searchInput" placeholder="Cari model, event, NG, WIP, delay..." />
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn-light btn-sm" id="btnToggleAllGroups">Tampilkan Event Sebelumnya</button>
-      <span class="edit-only-flex" style="gap:8px;">
-        <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="toolbar-note">Klik segitiga untuk melihat event sebelumnya</span>
+      <span class="edit-only-flex">
+        <button class="btn-success btn-sm" id="btnAddEvent">+ Tambah Trial Event</button>
       </span>
     </div>
   </section>
@@ -453,15 +459,15 @@
       <table>
         <thead>
           <tr>
-            <th rowspan="2" style="width:78px;">No.</th>
+            <th rowspan="2" style="width:76px;">#</th>
             <th rowspan="2">Model</th>
             <th rowspan="2">Event</th>
-            <th rowspan="2">Running Qty<br>(pcs)</th>
+            <th rowspan="2">Running Qty</th>
             <th colspan="6">Process</th>
-            <th rowspan="2" style="color:#b91c1c;">Catatan NG<br><small style="font-weight:400;">Pure NG / Hover-Tap</small></th>
-            <th rowspan="2">Status WIP / FG<br><small style="font-weight:400;">(Auto / Tap)</small></th>
+            <th rowspan="2">Catatan NG<br><small style="font-weight:400;">Scrap / Hover-Tap</small></th>
+            <th rowspan="2">WIP / FG<br><small style="font-weight:400;">Auto / Tap</small></th>
             <th colspan="3">Delivery</th>
-            <th rowspan="2">Reason Delay<br><small style="font-weight:400;">(Hover / Tap)</small></th>
+            <th rowspan="2">Reason Delay<br><small style="font-weight:400;">Hover / Tap</small></th>
             <th rowspan="2" class="edit-only">Aksi</th>
           </tr>
           <tr>
@@ -482,7 +488,7 @@
   </section>
 </main>
 
-<!-- Shared Floating Tooltip -->
+<!-- Floating Tooltip -->
 <div id="infoTooltip" class="info-tooltip" role="tooltip"></div>
 
 <!-- Login Modal -->
@@ -572,42 +578,48 @@
 
 <script>
   const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOxY_V-jnjUg41	SYjUphtydk7qBAJ-OIswgNXEZoOli5OlJN5Xu8g/exec";
-  const STORAGE_KEY = "npi_trial_dashboard_data_v1";
+  const STORAGE_KEY = "npi_trial_dashboard_data_v2";
   const URL_KEY = "npi_trial_script_url_v1";
+
+  const NG_CATEGORIES = {
+    SCRAP: "NG (scrap)",
+    REWORK: "NG rework",
+    SAMPLE: "NG (master sample)"
+  };
 
   const defaultData = [
     {
       id: "75X358-7012_T1", model: "75X358-7012", event: "T1", runningQty: 40,
       process: { laser: "03-Aug-26", smt: "04-Aug-26", router: "06-Aug-26", coating: "07-Aug-26", rw: "10-Aug-26", oqc: "13-Aug-26" },
-      defects: [{ qty: 6, type: "Floating", category: "NG Murni" }, { qty: 1, type: "Missing", category: "NG Murni" }, { qty: 1, type: "DW", category: "NG Murni" }],
+      defects: [{ qty: 6, type: "Floating", category: "NG (scrap)" }, { qty: 1, type: "Missing", category: "NG (scrap)" }, { qty: 1, type: "DW", category: "NG (scrap)" }],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-08-19", actual: "2026-08-18", qty: 22 }, reasonDelay: ""
     },
     {
       id: "75X358-7012_T2", model: "75X358-7012", event: "T2", runningQty: 125,
       process: { laser: "28-Aug-26", smt: "28-Aug-26", router: "01-Sep-26", coating: "02-Sep-26", rw: "03-Sep-26", oqc: "07-Sep-26" },
-      defects: [{ qty: 1, type: "MA LED24", category: "NG Murni" }, { qty: 1, type: "MS LED23", category: "NG Murni" }, { qty: 2, type: "FL CN", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "MA LED24", category: "NG (scrap)" }, { qty: 1, type: "MS LED23", category: "NG (scrap)" }, { qty: 2, type: "FL CN", category: "NG (scrap)" }],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-09-16", actual: "2026-09-09", qty: 113 }, reasonDelay: ""
     },
     {
       id: "75X358-7012_T3", model: "75X358-7012", event: "T3", runningQty: 50,
       process: { laser: "29-Sep-26", smt: "01-Oct-26", router: "02-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "07-Nov-26" },
-      defects: [{ qty: 1, type: "FL IC", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "FL IC", category: "NG (scrap)" }],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 45 }, reasonDelay: ""
     },
     {
       id: "75X358-7013_T4", model: "75X358-7013", event: "T4", runningQty: 70,
       process: { laser: "04-Nov-26", smt: "05-Nov-26", router: "06-Nov-26", coating: "06-Nov-26", rw: "09-Nov-26", oqc: "10-Nov-26" },
-      defects: [{ qty: 2, type: "SL LED", category: "NG Murni" }, { qty: 3, type: "LS Resistor", category: "NG Murni" }],
+      defects: [{ qty: 2, type: "SL LED", category: "NG (scrap)" }, { qty: 3, type: "LS Resistor", category: "NG (scrap)" }],
       wip: "Sisa 10 (6 untuk sample pe + 4 combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-11-13", actual: "2026-11-15", qty: 40 }, reasonDelay: "Cust. Approved delivery 15 nov"
     },
     {
       id: "75X358-7013_T5", model: "75X358-7013", event: "T5", runningQty: 70,
       process: { laser: "07-Dec-26", smt: "07-Dec-26", router: "08-Dec-26", coating: "09-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
-      defects: [{ qty: 1, type: "FL CN", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "FL CN", category: "NG (scrap)" }],
       wip: "Sisa 13 pcs", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-12-18", actual: "2026-12-16", qty: 60 }, reasonDelay: ""
     },
@@ -615,10 +627,10 @@
       id: "75X276-7011_T1", model: "75X276-7011", event: "T1", runningQty: 72,
       process: { laser: "07-Aug-26", smt: "10-Aug-26", router: "11-Aug-26", coating: "12-Aug-26", rw: "13-Aug-26", oqc: "14-Aug-26" },
       defects: [
-        { qty: 72, type: "LED dirty", category: "NG Dikirim" },
-        { qty: 1, type: "NG MA & Extra Componet TR", category: "NG Murni" },
-        { qty: 1, type: "Missing TR14 & TR12", category: "NG Murni" },
-        { qty: 1, type: "Solder Short IC2", category: "NG Murni" }
+        { qty: 72, type: "LED dirty", category: "NG rework" },
+        { qty: 1, type: "NG MA & Extra Componet TR", category: "NG (scrap)" },
+        { qty: 1, type: "Missing TR14 & TR12", category: "NG (scrap)" },
+        { qty: 1, type: "Solder Short IC2", category: "NG (scrap)" }
       ],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-08-21", actual: "2026-08-19", qty: 25 }, reasonDelay: ""
@@ -632,21 +644,21 @@
     {
       id: "75X276-7011_T3", model: "75X276-7011", event: "T3", runningQty: 36,
       process: { laser: "02-Oct-26", smt: "02-Oct-26", router: "05-Oct-26", coating: "06-Oct-26", rw: "07-Oct-26", oqc: "08-Oct-26" },
-      defects: [{ qty: 1, type: "1pcs LED Dirty (scrap)", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "1pcs LED Dirty (scrap)", category: "NG (scrap)" }],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 33 }, reasonDelay: ""
     },
     {
       id: "75X276-7012_T4", model: "75X276-7012", event: "T4", runningQty: 60,
       process: { laser: "03-Nov-26", smt: "03-Nov-26", router: "04-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "09-Nov-26" },
-      defects: [{ qty: 1, type: "MA C102", category: "NG Murni" }, { qty: 1, type: "DW CN1", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "MA C102", category: "NG (scrap)" }, { qty: 1, type: "DW CN1", category: "NG (scrap)" }],
       wip: "Sisa 4 (combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "", actual: "2026-11-12", qty: 30 }, reasonDelay: "Cust. Approved delivery 12 nov"
     },
     {
       id: "75X276-7012_T5", model: "75X276-7012", event: "T5", runningQty: 36,
       process: { laser: "26-Nov-26", smt: "26-Nov-26", router: "27-Nov-26", coating: "27-Nov-26", rw: "30-Nov-26", oqc: "01-Dec-26" },
-      defects: [{ qty: 12, type: "Sample AOI", category: "NG Murni" }, { qty: 12, type: "FL CN", category: "NG Murni" }],
+      defects: [{ qty: 12, type: "Sample AOI", category: "NG (master sample)" }, { qty: 12, type: "FL CN", category: "NG (scrap)" }],
       wip: "1 lotout OQC led broken dari losepack T4, tidak ada sisa", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-12-02", actual: "2026-12-02", qty: 15 }, reasonDelay: ""
     },
@@ -659,14 +671,14 @@
     {
       id: "75X530-7010_T1", model: "75X530-7010", event: "T1", runningQty: 44,
       process: { laser: "22-Sep-26", smt: "23-Sep-26", router: "25-Sep-26", coating: "29-Sep-26", rw: "02-Oct-26", oqc: "07-Oct-26" },
-      defects: [{ qty: 1, type: "1pcs Laser Barcode", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "1pcs Laser Barcode", category: "NG (scrap)" }],
       wip: "", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-10-09", actual: "2026-10-09", qty: 29 }, reasonDelay: ""
     },
     {
       id: "75X530-7010_T1_add", model: "75X530-7010", event: "T1 add", runningQty: 28,
       process: { laser: "12-Oct-26", smt: "13-Oct-26", router: "14-Oct-26", coating: "15-Oct-26", rw: "16-Oct-26", oqc: "20-Oct-26" },
-      defects: [{ qty: 1, type: "DP Resistor", category: "NG Murni" }, { qty: 1, type: "WP IC", category: "NG Murni" }, { qty: 1, type: "MS Transistor", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "DP Resistor", category: "NG (scrap)" }, { qty: 1, type: "WP IC", category: "NG (scrap)" }, { qty: 1, type: "MS Transistor", category: "NG (scrap)" }],
       wip: "sisa 3 lose pack", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-10-28", actual: "2026-10-27", qty: 21 }, reasonDelay: ""
     },
@@ -679,7 +691,7 @@
     {
       id: "75X530-7010_T3", model: "75X530-7010", event: "T3", runningQty: 20,
       process: { laser: "03-Dec-26", smt: "04-Dec-26", router: "07-Dec-26", coating: "08-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
-      defects: [{ qty: 1, type: "LS C26", category: "NG Murni" }],
+      defects: [{ qty: 1, type: "LS C26", category: "NG (scrap)" }],
       wip: "Sisa 6 pcs (kirim partial 6 pcs untuk T4 tgl 16 Des)", wipManualEnabled: false, wipManualQty: null,
       delivery: { plan: "2026-12-14", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
     },
@@ -694,34 +706,37 @@
   let data = safeLoadLocal();
   let isAdmin = false;
   let sessionPass = "";
-  let chartQtyInstance = null;
-  let chartParetoInstance = null;
-  const expandedFamilies = new Set(); // Default kosong: hanya event terakhir tampil per model
-  let paretoReworkMap = new Map();
+  let chartTrendInstance = null;
+  let chartDonutInstance = null;
+  const expandedFamilies = new Set();
 
   function escapeHtml(str) {
     return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function normalizeCategory(cat) {
+    const s = String(cat || "").toLowerCase();
+    if (s.includes("rework") || s.includes("dikirim")) return NG_CATEGORIES.REWORK;
+    if (s.includes("sample") || s.includes("master")) return NG_CATEGORIES.SAMPLE;
+    return NG_CATEGORIES.SCRAP;
   }
 
   function getModelFamily(modelName) {
     return String(modelName || "").trim().slice(0, 6).toUpperCase();
   }
 
-  function isReworkCategory(cat) {
-    return String(cat || "").toLowerCase().includes("dikirim") || String(cat || "").toLowerCase().includes("rework");
-  }
-
-  function getNgMurniQty(item) {
-    return (item.defects || []).reduce((sum, d) => isReworkCategory(d.category) ? sum : sum + Number(d.qty || 0), 0);
-  }
-
-  function getNgReworkQty(item) {
-    return (item.defects || []).reduce((sum, d) => isReworkCategory(d.category) ? sum + Number(d.qty || 0) : sum, 0);
+  function getNgBreakdown(item) {
+    let scrap = 0, rework = 0, sample = 0;
+    (item.defects || []).forEach(d => {
+      const q = Number(d.qty || 0);
+      const c = normalizeCategory(d.category);
+      if (c === NG_CATEGORIES.REWORK) rework += q;
+      else if (c === NG_CATEGORIES.SAMPLE) sample += q;
+      else scrap += q;
+    });
+    return { scrap, rework, sample };
   }
 
   function eventOrderScore(eventName) {
@@ -746,14 +761,12 @@
       entries.forEach(({ item, idx }) => {
         const runQty = Number(item.runningQty || 0);
         const delQty = Number((item.delivery && item.delivery.qty) || 0);
-        const ngMurni = getNgMurniQty(item);
+        const { scrap } = getNgBreakdown(item);
         const prevWipUsed = prevWip;
-        const calcWip = prevWipUsed + runQty - delQty - ngMurni;
-
+        const calcWip = prevWipUsed + runQty - delQty - scrap;
         const isManual = Boolean(item.wipManualEnabled) && item.wipManualQty !== null && item.wipManualQty !== "" && !Number.isNaN(Number(item.wipManualQty));
         const finalWip = isManual ? Number(item.wipManualQty) : calcWip;
-
-        map.set(idx, { finalWip, calcWip, prevWipUsed, runQty, delQty, ngMurni, isManual });
+        map.set(idx, { finalWip, calcWip, prevWipUsed, runQty, delQty, scrap, isManual });
         prevWip = finalWip;
       });
     });
@@ -806,32 +819,32 @@
     return actual.key > plan.key ? "DELAY" : "ONTIME";
   }
 
-  // Tampilan awal badge: angka Pure NG saja (merah); Rework tetap muncul saat hover/tap (orange)
   function renderNgCell(defects) {
     const list = Array.isArray(defects) ? defects.filter(d => Number(d.qty || 0) > 0 || d.type) : [];
     if (!list.length) return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
 
-    const pureQty = list.reduce((sum, d) => isReworkCategory(d.category) ? sum : sum + Number(d.qty || 0), 0);
-    const reworkQty = list.reduce((sum, d) => isReworkCategory(d.category) ? sum + Number(d.qty || 0) : sum, 0);
-
+    let scrapQty = 0, reworkQty = 0, sampleQty = 0;
     const rows = list.map(d => {
-      const isRework = isReworkCategory(d.category);
-      const tagCls = isRework ? "tip-tag-rework" : "tip-tag-murni";
-      const qtyCls = isRework ? "tip-qty-rework" : "tip-qty-murni";
-      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${tagCls}">(${isRework ? "Rework" : "Pure NG"})</small></span><b class="${qtyCls}">${Number(d.qty || 0)}</b></div>`;
+      const q = Number(d.qty || 0);
+      const cat = normalizeCategory(d.category);
+      let tagCls = "tip-scrap", qtyCls = "tip-scrap";
+      if (cat === NG_CATEGORIES.REWORK) { reworkQty += q; tagCls = "tip-rework"; qtyCls = "tip-rework"; }
+      else if (cat === NG_CATEGORIES.SAMPLE) { sampleQty += q; tagCls = "tip-sample"; qtyCls = "tip-sample"; }
+      else { scrapQty += q; }
+      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${tagCls}">(${escapeHtml(cat)})</small></span><b class="${qtyCls}">${q}</b></div>`;
     }).join("");
 
     const tipHtml = `
       <div class="tip-title">Rincian Catatan NG</div>
       ${rows}
       <div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;font-size:0.7rem;">
-        <span class="tip-tag-murni">Pure NG: ${pureQty}</span> · <span class="tip-tag-rework">Rework: ${reworkQty}</span>
+        <span class="tip-scrap">Scrap: ${scrapQty}</span> ·
+        <span class="tip-rework">Rework: ${reworkQty}</span> ·
+        <span class="tip-sample">Sample: ${sampleQty}</span>
       </div>
     `;
-
-    const label = pureQty > 0 ? String(pureQty) : "0";
-    const cls = pureQty > 0 ? "ng-chip pure-ng" : "ng-chip rework-hidden";
-    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${label}</button></td>`;
+    const cls = scrapQty > 0 ? "ng-chip scrap-on" : "ng-chip scrap-zero";
+    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${scrapQty}</button></td>`;
   }
 
   function renderWipCell(item, calc) {
@@ -839,10 +852,10 @@
     const val = calc ? calc.finalWip : 0;
     const cls = calc?.isManual ? "wip-chip manual" : val < 0 ? "wip-chip minus" : val === 0 ? "wip-chip zero" : "wip-chip";
     const formula = calc
-      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.ngMurni} (Pure NG) = ${calc.calcWip}`
+      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.scrap} (Scrap) = ${calc.calcWip}`
       : "";
     const tipHtml = `
-      <div class="tip-title">Status WIP / FG (${calc?.isManual ? "Manual" : "Auto"})</div>
+      <div class="tip-title">WIP / FG (${calc?.isManual ? "Manual" : "Auto"})</div>
       <div><b>${val} pcs</b></div>
       <div style="color:#cbd5e1;margin-top:3px;">${escapeHtml(formula)}</div>
       ${note ? `<div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;">${escapeHtml(note)}</div>` : ""}
@@ -852,9 +865,7 @@
 
   function renderDelayCell(item, delStatus) {
     const reason = String(item.reasonDelay || "").trim();
-    if (!reason && delStatus !== "DELAY") {
-      return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
-    }
+    if (!reason && delStatus !== "DELAY") return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
     const label = delStatus === "DELAY" ? "Delay" : "Note";
     const cls = delStatus === "DELAY" ? "delay-chip" : "delay-chip note-only";
     const tipHtml = `<div class="tip-title">Reason Delay</div><div>${escapeHtml(reason || "Terlambat dari jadwal plan")}</div>`;
@@ -863,29 +874,23 @@
 
   async function pullFromCloud() {
     const url = getScriptUrl();
-    if (!url) { setSyncStatus("Local Mode (URL belum diisi)"); render(); return; }
+    if (!url) { setSyncStatus("Local Mode"); render(); return; }
     setSyncStatus("Syncing...");
     try {
       const res = await fetch(`${url}?action=list&_=${Date.now()}`, { cache: "no-store" });
       const json = await res.json();
       if (json && json.ok && Array.isArray(json.data) && json.data.length) {
-        data = json.data;
-        safeSaveLocal();
-        setSyncStatus("Cloud Synced");
-      } else {
-        setSyncStatus("Cloud Kosong (Pakai Local)");
-      }
-    } catch {
-      setSyncStatus("Offline (Local Cache)");
-    }
+        data = json.data; safeSaveLocal(); setSyncStatus("Cloud Synced");
+      } else setSyncStatus("Cloud Kosong");
+    } catch { setSyncStatus("Offline"); }
     render();
   }
 
   async function pushToCloud() {
     safeSaveLocal();
     const url = getScriptUrl();
-    if (!url) { setSyncStatus("Saved Local Only"); return true; }
-    setSyncStatus("Saving to Cloud...");
+    if (!url) { setSyncStatus("Local Only"); return true; }
+    setSyncStatus("Saving...");
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -893,25 +898,16 @@
         body: JSON.stringify({ action: "saveAll", password: sessionPass, data })
       });
       const json = await res.json();
-      if (!json.ok) {
-        alert("Gagal sync ke Cloud: " + (json.error || "Cek password/permission"));
-        setSyncStatus("Sync Error");
-        return false;
-      }
-      setSyncStatus("Cloud Synced");
-      return true;
-    } catch {
-      alert("Gagal terhubung ke Apps Script. Data tersimpan di local cache.");
-      setSyncStatus("Offline / Pending");
-      return false;
-    }
+      if (!json.ok) { alert("Gagal sync: " + (json.error || "")); setSyncStatus("Sync Error"); return false; }
+      setSyncStatus("Cloud Synced"); return true;
+    } catch { alert("Gagal terhubung ke Apps Script."); setSyncStatus("Offline"); return false; }
   }
 
   function populateModelFilter() {
     const sel = document.getElementById("filterModel");
     const cur = sel.value;
     const families = [...new Set(data.map(d => getModelFamily(d.model)).filter(Boolean))].sort();
-    sel.innerHTML = '<option value="ALL">Semua Model (6-Char)</option>' +
+    sel.innerHTML = '<option value="ALL">All Model (6-Char)</option>' +
       families.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
     if (families.includes(cur)) sel.value = cur;
   }
@@ -926,7 +922,7 @@
       if (q) {
         const hay = [
           item.model, getModelFamily(item.model), item.event, item.wip, item.reasonDelay,
-          ...(item.defects || []).map(d => d.type)
+          ...(item.defects || []).map(d => `${d.type} ${d.category}`)
         ].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -946,33 +942,32 @@
     const wipMap = computeWipMap(data);
     const filtered = getFilteredData();
 
-    let totalRun = 0, totalDel = 0, ngMurni = 0, ngRework = 0, otdDone = 0, otdOnTime = 0;
+    let totalRun = 0, totalDel = 0, totalScrap = 0, totalRework = 0, totalSample = 0, otdDone = 0, otdOnTime = 0;
     filtered.forEach(({ item }) => {
       totalRun += Number(item.runningQty || 0);
       totalDel += Number((item.delivery && item.delivery.qty) || 0);
-      ngMurni += getNgMurniQty(item);
-      ngRework += getNgReworkQty(item);
+      const b = getNgBreakdown(item);
+      totalScrap += b.scrap; totalRework += b.rework; totalSample += b.sample;
       const st = getDeliveryStatus(item);
       if (st === "ONTIME") { otdDone++; otdOnTime++; }
-      else if (st === "DELAY") { otdDone++; }
+      else if (st === "DELAY") otdDone++;
     });
 
-    const familiesInFiltered = [...new Set(filtered.map(x => getModelFamily(x.item.model)).filter(Boolean))].sort();
-    document.getElementById("kpiEvents").textContent = filtered.length;
-    document.getElementById("kpiModels").textContent = `${familiesInFiltered.length} Model (6-Char)`;
+    const families = [...new Set(filtered.map(x => getModelFamily(x.item.model)).filter(Boolean))].sort();
+    document.getElementById("kpiModels").textContent = families.length;
+    document.getElementById("kpiEvents").textContent = `${filtered.length} Event Trial`;
     document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
     document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
-    document.getElementById("kpiNgMurni").textContent = ngMurni.toLocaleString();
-    document.getElementById("kpiNgRework").textContent = `Rework tersimpan: ${ngRework.toLocaleString()} pcs (hover/tap)`;
+    document.getElementById("kpiNgScrap").textContent = totalScrap.toLocaleString();
+    document.getElementById("kpiNgSub").textContent = `Rework ${totalRework} · Sample ${totalSample} (hover/tap)`;
     document.getElementById("kpiOtd").textContent = otdDone ? `${Math.round((otdOnTime / otdDone) * 100)}%` : "0%";
-    document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event tepat waktu`;
+    document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event`;
 
-    const allExpanded = familiesInFiltered.length > 0 && familiesInFiltered.every(f => expandedFamilies.has(f));
+    const allExpanded = families.length > 0 && families.every(f => expandedFamilies.has(f));
     document.getElementById("btnToggleAllGroups").textContent = allExpanded ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
 
-    // Kelompokkan per keluarga model (6 karakter), urutkan event -> yang tampil awal adalah EVENT TERAKHIR
     const groups = new Map();
-    filtered.forEach((entry) => {
+    filtered.forEach(entry => {
       const fam = getModelFamily(entry.item.model) || "UNKNOWN";
       if (!groups.has(fam)) groups.set(fam, []);
       groups.get(fam).push(entry);
@@ -982,7 +977,7 @@
     let groupNo = 0;
 
     [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([fam, entries]) => {
-      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event)); // Terbaru/terakhir di atas
+      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event)); // Event terakhir di atas
       groupNo += 1;
       const isExpanded = expandedFamilies.has(fam);
       const olderCount = entries.length - 1;
@@ -998,13 +993,13 @@
 
         const noCell = isLatest
           ? `<td class="text-center" style="white-space:nowrap;">
-               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')" title="Buka/tutup event sebelumnya ${escapeHtml(fam)}">
+               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')">
                  <span>${olderCount > 0 ? (isExpanded ? "▾" : "▸") : "•"}</span>
                  <span>${groupNo}</span>
                  ${olderCount > 0 ? `<span class="tree-count">-${olderCount}</span>` : ""}
                </button>
              </td>`
-          : `<td class="text-center">↳ ${escapeHtml(item.event)}</td>`;
+          : `<td class="text-center" style="color:#64748b;font-size:0.72rem;">↳ ${escapeHtml(item.event)}</td>`;
 
         rowsHtml.push(`
           <tr class="${isLatest ? "group-parent" : "group-child"}">
@@ -1034,108 +1029,91 @@
     });
 
     document.getElementById("tableBody").innerHTML = rowsHtml.join("");
-    renderCharts(filtered);
+    renderCharts(filtered, { totalScrap, totalRework, totalSample });
   }
 
-  function renderCharts(filtered) {
+  function renderCharts(filtered, totals) {
     if (typeof Chart === "undefined") return;
     try {
       const byFamily = {};
       filtered.forEach(({ item }) => {
         const fam = getModelFamily(item.model) || "UNKNOWN";
-        if (!byFamily[fam]) byFamily[fam] = { run: 0, del: 0 };
+        if (!byFamily[fam]) byFamily[fam] = { run: 0, scrap: 0 };
         byFamily[fam].run += Number(item.runningQty || 0);
-        byFamily[fam].del += Number((item.delivery && item.delivery.qty) || 0);
+        byFamily[fam].scrap += getNgBreakdown(item).scrap;
       });
       const labels = Object.keys(byFamily).sort();
-      if (chartQtyInstance) chartQtyInstance.destroy();
-      chartQtyInstance = new Chart(document.getElementById("chartQty"), {
+
+      if (chartTrendInstance) chartTrendInstance.destroy();
+      chartTrendInstance = new Chart(document.getElementById("chartTrend"), {
         type: "bar",
         data: {
           labels,
           datasets: [
-            { label: "Running Qty", data: labels.map(m => byFamily[m].run), backgroundColor: "#2563eb" },
-            { label: "Delivery Qty", data: labels.map(m => byFamily[m].del), backgroundColor: "#16a34a" }
+            { label: "Running Qty", data: labels.map(m => byFamily[m].run), backgroundColor: "#2563eb", borderRadius: 4 },
+            { label: "NG (scrap)", data: labels.map(m => byFamily[m].scrap), backgroundColor: "#dc2626", borderRadius: 4 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      // Pareto awal: Pure NG saja (merah); simpan rework per type untuk tooltip hover/tap
-      const pureByType = {};
-      const reworkByType = {};
-      filtered.forEach(({ item }) => {
-        (item.defects || []).forEach(d => {
-          const k = String(d.type || "-").trim();
-          const q = Number(d.qty || 0);
-          if (isReworkCategory(d.category)) reworkByType[k] = (reworkByType[k] || 0) + q;
-          else pureByType[k] = (pureByType[k] || 0) + q;
-        });
-      });
+      // Donut awal: NG (scrap) saja; hover/tap menampilkan Rework (orange) & Master Sample (ungu)
+      const scrapV = totals.totalScrap;
+      const reworkV = totals.totalRework;
+      const sampleV = totals.totalSample;
+      document.getElementById("donutTotal").textContent = scrapV.toLocaleString();
 
-      paretoReworkMap = new Map(Object.entries(reworkByType));
-      const sorted = Object.entries(pureByType).sort((a, b) => b[1] - a[1]).slice(0, 8);
-
-      if (chartParetoInstance) chartParetoInstance.destroy();
-      const paretoCanvas = document.getElementById("chartPareto");
-      chartParetoInstance = new Chart(paretoCanvas, {
-        type: "bar",
+      const donutCanvas = document.getElementById("chartDonut");
+      if (chartDonutInstance) chartDonutInstance.destroy();
+      chartDonutInstance = new Chart(donutCanvas, {
+        type: "doughnut",
         data: {
-          labels: sorted.map(x => x[0]),
+          labels: ["NG (scrap)"],
           datasets: [{
-            label: "Pure NG (pcs)",
-            data: sorted.map(x => x[1]),
-            backgroundColor: "#dc2626"
+            data: [scrapV || 1],
+            backgroundColor: [scrapV > 0 ? "#dc2626" : "#cbd5e1"],
+            borderWidth: 0,
+            cutout: "70%"
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          indexAxis: "y",
           plugins: {
+            legend: { display: false },
             tooltip: {
               enabled: false,
               external: (ctx) => {
-                const tooltipModel = ctx.tooltip;
-                if (!tooltipModel || tooltipModel.opacity === 0) {
-                  if (!pinnedTrigger) hideInfoTooltip(false);
-                  return;
-                }
-                const dp = tooltipModel.dataPoints && tooltipModel.dataPoints[0];
-                if (!dp) return;
-                const typeName = dp.label;
-                const pureVal = Number(dp.raw || 0);
-                const reworkVal = Number(paretoReworkMap.get(typeName) || 0);
-                const canvasRect = paretoCanvas.getBoundingClientRect();
-                const anchor = {
-                  getBoundingClientRect: () => ({
-                    left: canvasRect.left + tooltipModel.caretX - 6,
-                    top: canvasRect.top + tooltipModel.caretY - 6,
-                    width: 12,
-                    height: 12
-                  })
-                };
+                const tm = ctx.tooltip;
+                if (!tm || tm.opacity === 0) { if (!pinnedTrigger) hideInfoTooltip(false); return; }
+                const r = donutCanvas.getBoundingClientRect();
                 const html = `
-                  <div class="tip-title">${escapeHtml(typeName)}</div>
-                  <div class="tip-row"><span class="tip-tag-murni">Pure NG</span><b class="tip-qty-murni">${pureVal} pcs</b></div>
-                  <div class="tip-row"><span class="tip-tag-rework">Rework (NG Dikirim)</span><b class="tip-qty-rework">${reworkVal} pcs</b></div>
+                  <div class="tip-title">NG by Category</div>
+                  <div class="tip-row"><span class="tip-scrap">NG (scrap)</span><b>${scrapV}</b></div>
+                  <div class="tip-row"><span class="tip-rework">NG rework</span><b>${reworkV}</b></div>
+                  <div class="tip-row"><span class="tip-sample">NG (master sample)</span><b>${sampleV}</b></div>
                 `;
                 infoTooltip.innerHTML = html;
                 infoTooltip.classList.add("show");
-                const r = anchor.getBoundingClientRect();
                 const tr = infoTooltip.getBoundingClientRect();
-                const left = Math.max(10, Math.min(r.left + 12, window.innerWidth - tr.width - 10));
-                const top = Math.max(10, Math.min(r.top - tr.height / 2, window.innerHeight - tr.height - 10));
-                infoTooltip.style.left = `${left}px`;
-                infoTooltip.style.top = `${top}px`;
+                infoTooltip.style.left = `${Math.max(10, Math.min(r.left + tm.caretX + 12, window.innerWidth - tr.width - 10))}px`;
+                infoTooltip.style.top = `${Math.max(10, Math.min(r.top + tm.caretY - tr.height / 2, window.innerHeight - tr.height - 10))}px`;
               }
             }
           }
         }
       });
-    } catch (e) {
-      console.warn("Chart error:", e);
-    }
+
+      const pct = (v) => {
+        const sum = scrapV + reworkV + sampleV;
+        return sum ? `${((v / sum) * 100).toFixed(1)}%` : "0%";
+      };
+      document.getElementById("donutLegend").innerHTML = `
+        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#dc2626;"></i>NG (scrap)</span><b>${scrapV} (${pct(scrapV)})</b></div>
+        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#f59e0b;"></i>NG rework</span><span style="color:#64748b;">hover/tap</span></div>
+        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#7c3aed;"></i>NG (master sample)</span><span style="color:#64748b;">hover/tap</span></div>
+      `;
+    } catch (e) { console.warn("Chart error:", e); }
   }
 
   // Tooltip Hover (PC) & Tap (iPhone)
@@ -1147,15 +1125,12 @@
     if (!htmlTip || !infoTooltip) return;
     infoTooltip.innerHTML = htmlTip;
     infoTooltip.classList.add("show");
-
     const rect = el.getBoundingClientRect();
     const tipRect = infoTooltip.getBoundingClientRect();
     let left = rect.left + rect.width / 2 - tipRect.width / 2;
     left = Math.max(10, Math.min(left, window.innerWidth - tipRect.width - 10));
-
     let top = rect.top - tipRect.height - 8;
     if (top < 10) top = rect.bottom + 8;
-
     infoTooltip.style.left = `${left}px`;
     infoTooltip.style.top = `${top}px`;
     if (pin) pinnedTrigger = el;
@@ -1198,15 +1173,17 @@
     if (!wipManualChk.checked) wipManualInp.value = "";
   };
 
-  function addDefectRow(d = { qty: 1, type: "", category: "NG Murni" }) {
+  function addDefectRow(d = { qty: 1, type: "", category: NG_CATEGORIES.SCRAP }) {
+    const cat = normalizeCategory(d.category);
     const div = document.createElement("div");
     div.className = "defect-row";
     div.innerHTML = `
       <input type="number" min="1" class="d-qty" value="${Number(d.qty || 1)}" />
       <input type="text" class="d-type" value="${escapeHtml(d.type)}" placeholder="Jenis NG" />
       <select class="d-cat">
-        <option value="NG Murni" ${d.category === "NG Murni" ? "selected" : ""}>NG Murni</option>
-        <option value="NG Dikirim" ${d.category === "NG Dikirim" ? "selected" : ""}>NG Dikirim (Rework)</option>
+        <option value="${NG_CATEGORIES.SCRAP}" ${cat === NG_CATEGORIES.SCRAP ? "selected" : ""}>NG (scrap)</option>
+        <option value="${NG_CATEGORIES.REWORK}" ${cat === NG_CATEGORIES.REWORK ? "selected" : ""}>NG rework</option>
+        <option value="${NG_CATEGORIES.SAMPLE}" ${cat === NG_CATEGORIES.SAMPLE ? "selected" : ""}>NG (master sample)</option>
       </select>
       <button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>
     `;
@@ -1221,8 +1198,7 @@
       document.getElementById("eventModalTitle").textContent = "Tambah Trial Event";
       ["fModel","fEvent","fRunQty","fLaser","fSmt","fRouter","fCoating","fRw","fOqc","fDelPlan","fDelActual","fDelQty","fWip","fReason","fWipManualQty"]
         .forEach(id => document.getElementById(id).value = "");
-      wipManualChk.checked = false;
-      wipManualInp.disabled = true;
+      wipManualChk.checked = false; wipManualInp.disabled = true;
     } else {
       const it = data[idx];
       document.getElementById("eventModalTitle").textContent = `Edit ${it.model} (${it.event})`;
@@ -1230,12 +1206,10 @@
       document.getElementById("fEvent").value = it.event || "";
       document.getElementById("fRunQty").value = it.runningQty ?? "";
       const p = it.process || {};
-      document.getElementById("fLaser").value = p.laser || "";
-      document.getElementById("fSmt").value = p.smt || "";
-      document.getElementById("fRouter").value = p.router || "";
-      document.getElementById("fCoating").value = p.coating || "";
-      document.getElementById("fRw").value = p.rw || "";
-      document.getElementById("fOqc").value = p.oqc || "";
+      ["laser","smt","router","coating","rw","oqc"].forEach(k => {
+        const map = { laser:"fLaser", smt:"fSmt", router:"fRouter", coating:"fCoating", rw:"fRw", oqc:"fOqc" };
+        document.getElementById(map[k]).value = p[k] || "";
+      });
       const d = it.delivery || {};
       document.getElementById("fDelPlan").value = d.plan || "";
       document.getElementById("fDelActual").value = d.actual || "";
@@ -1243,8 +1217,7 @@
       document.getElementById("fWip").value = it.wip || "";
       document.getElementById("fReason").value = it.reasonDelay || "";
       const hasManual = Boolean(it.wipManualEnabled) && it.wipManualQty !== null && it.wipManualQty !== undefined && it.wipManualQty !== "";
-      wipManualChk.checked = hasManual;
-      wipManualInp.disabled = !hasManual;
+      wipManualChk.checked = hasManual; wipManualInp.disabled = !hasManual;
       wipManualInp.value = hasManual ? Number(it.wipManualQty) : "";
       (it.defects || []).forEach(x => addDefectRow(x));
     }
@@ -1253,9 +1226,7 @@
 
   async function deleteEvent(idx) {
     if (!confirm(`Hapus ${data[idx].model} - ${data[idx].event}?`)) return;
-    data.splice(idx, 1);
-    render();
-    await pushToCloud();
+    data.splice(idx, 1); render(); await pushToCloud();
   }
 
   document.getElementById("btnToggleAllGroups").onclick = () => {
@@ -1271,7 +1242,7 @@
       isAdmin = false; sessionPass = "";
       document.body.classList.remove("is-admin");
       document.getElementById("modeBadge").textContent = "Read-Only Mode";
-      document.getElementById("modeBadge").className = "badge-mode mode-read";
+      document.getElementById("modeBadge").classList.remove("is-edit");
       document.getElementById("btnLoginToggle").textContent = "Login Admin";
     } else {
       document.getElementById("adminPassword").value = "";
@@ -1285,7 +1256,7 @@
     sessionPass = pass; isAdmin = true;
     document.body.classList.add("is-admin");
     document.getElementById("modeBadge").textContent = "Admin / Edit Mode";
-    document.getElementById("modeBadge").className = "badge-mode mode-edit";
+    document.getElementById("modeBadge").classList.add("is-edit");
     document.getElementById("btnLoginToggle").textContent = "Logout";
     closeModal("loginModal");
   };
@@ -1298,8 +1269,7 @@
   document.getElementById("btnSaveConfig").onclick = async () => {
     const url = document.getElementById("scriptUrlInput").value.trim();
     try { localStorage.setItem(URL_KEY, url); } catch {}
-    closeModal("configModal");
-    await pullFromCloud();
+    closeModal("configModal"); await pullFromCloud();
   };
 
   document.getElementById("btnRefresh").onclick = pullFromCloud;
@@ -1315,7 +1285,7 @@
       .map(r => ({
         qty: Number(r.querySelector(".d-qty").value || 0),
         type: r.querySelector(".d-type").value.trim(),
-        category: r.querySelector(".d-cat").value
+        category: normalizeCategory(r.querySelector(".d-cat").value)
       }))
       .filter(d => d.qty > 0 && d.type);
 
@@ -1348,9 +1318,7 @@
     if (idx === -1) data.push(record);
     else data[idx] = record;
 
-    closeModal("eventModal");
-    render();
-    await pushToCloud();
+    closeModal("eventModal"); render(); await pushToCloud();
   };
 
   document.getElementById("filterModel").onchange = render;

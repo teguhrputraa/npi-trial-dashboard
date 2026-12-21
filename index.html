@@ -170,9 +170,35 @@
       top: 0;
     }
     tbody tr:hover { background: #f8fafc; }
+    tbody tr.group-parent { background: #ffffff; font-weight: 500; }
+    tbody tr.group-child { background: #f8fafc; }
+    tbody tr.group-child td:first-child { color: #64748b; font-size: 0.72rem; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
     .model-sub { display: block; font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+
+    .tree-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #e2e8f0;
+      color: #0f172a;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+    }
+    .tree-toggle:hover { background: #cbd5e1; }
+    .tree-count {
+      font-size: 0.66rem;
+      color: #475569;
+      background: #fff;
+      border-radius: 999px;
+      padding: 0 5px;
+      border: 1px solid #cbd5e1;
+    }
 
     .status-pill {
       display: inline-block;
@@ -398,8 +424,11 @@
       </select>
       <input type="text" id="searchInput" placeholder="Cari model, event, NG, WIP, delay..." />
     </div>
-    <div class="edit-only-flex" style="gap:8px;">
-      <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn-light btn-sm" id="btnToggleAllGroups">Expand Semua Event</button>
+      <span class="edit-only-flex" style="gap:8px;">
+        <button class="btn-success" id="btnAddEvent">+ Tambah Trial Event</button>
+      </span>
     </div>
   </section>
 
@@ -409,7 +438,7 @@
       <table>
         <thead>
           <tr>
-            <th rowspan="2" style="width:36px;">No.</th>
+            <th rowspan="2" style="width:74px;">No.</th>
             <th rowspan="2">Model</th>
             <th rowspan="2">Event</th>
             <th rowspan="2">Running Qty<br>(pcs)</th>
@@ -527,7 +556,6 @@
 </div>
 
 <script>
-  // >>> WAJIB DIISI: Tempel URL Web App Google Apps Script (/exec) di antara tanda kutip
   const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOxY_V-jnjUg41	SYjUphtydk7qBAJ-OIswgNXEZoOli5OlJN5Xu8g/exec";
   const STORAGE_KEY = "npi_trial_dashboard_data_v1";
   const URL_KEY = "npi_trial_script_url_v1";
@@ -653,6 +681,7 @@
   let sessionPass = "";
   let chartQtyInstance = null;
   let chartParetoInstance = null;
+  const expandedFamilies = new Set(); // Default kosong: hanya event pertama (T1) tampil per model
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -867,6 +896,12 @@
     });
   }
 
+  function toggleFamilyGroup(fam) {
+    if (expandedFamilies.has(fam)) expandedFamilies.delete(fam);
+    else expandedFamilies.add(fam);
+    render();
+  }
+
   function render() {
     hideInfoTooltip(true);
     populateModelFilter();
@@ -886,8 +921,9 @@
       else if (st === "DELAY") { otdDone++; }
     });
 
+    const familiesInFiltered = [...new Set(filtered.map(x => getModelFamily(x.item.model)).filter(Boolean))].sort();
     document.getElementById("kpiEvents").textContent = filtered.length;
-    document.getElementById("kpiModels").textContent = `${new Set(filtered.map(x => getModelFamily(x.item.model))).size} Model (6-Char)`;
+    document.getElementById("kpiModels").textContent = `${familiesInFiltered.length} Model (6-Char)`;
     document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
     document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
     document.getElementById("kpiNgMurni").textContent = ngMurni.toLocaleString();
@@ -895,40 +931,73 @@
     document.getElementById("kpiOtd").textContent = otdDone ? `${Math.round((otdOnTime / otdDone) * 100)}%` : "0%";
     document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event tepat waktu`;
 
-    const tbody = document.getElementById("tableBody");
-    tbody.innerHTML = filtered.map(({ item, idx }, i) => {
-      const st = getDeliveryStatus(item);
-      const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
-      const fam = getModelFamily(item.model);
-      const p = item.process || {};
-      const del = item.delivery || {};
+    const allExpanded = familiesInFiltered.length > 0 && familiesInFiltered.every(f => expandedFamilies.has(f));
+    document.getElementById("btnToggleAllGroups").textContent = allExpanded ? "Collapse Semua Event" : "Expand Semua Event";
 
-      return `
-        <tr>
-          <td class="text-center">${i + 1}</td>
-          <td><b>${escapeHtml(item.model)}</b><span class="model-sub">${escapeHtml(fam)}</span></td>
-          <td class="text-center">${escapeHtml(item.event)}</td>
-          <td class="text-right"><b>${Number(item.runningQty || 0)}</b></td>
-          <td class="text-center">${escapeHtml(p.laser || "-")}</td>
-          <td class="text-center">${escapeHtml(p.smt || "-")}</td>
-          <td class="text-center">${escapeHtml(p.router || "-")}</td>
-          <td class="text-center">${escapeHtml(p.coating || "-")}</td>
-          <td class="text-center">${escapeHtml(p.rw || "-")}</td>
-          <td class="text-center">${escapeHtml(p.oqc || "-")}</td>
-          ${renderNgCell(item.defects)}
-          ${renderWipCell(item, wipMap.get(idx))}
-          <td class="text-center">${escapeHtml(formatDate(del.plan))}</td>
-          <td class="text-center"><span class="status-pill ${actClass}">${escapeHtml(formatDate(del.actual))}</span></td>
-          <td class="text-right"><b>${del.qty === "" || del.qty === undefined || del.qty === null ? "-" : Number(del.qty)}</b></td>
-          ${renderDelayCell(item, st)}
-          <td class="edit-only text-center" style="white-space:nowrap;">
-            <button class="btn-light btn-sm" onclick="openEditModal(${idx})">Edit</button>
-            <button class="btn-danger btn-sm" onclick="deleteEvent(${idx})">Hapus</button>
-          </td>
-        </tr>
-      `;
-    }).join("");
+    // Kelompokkan per keluarga model (6 karakter)
+    const groups = new Map();
+    filtered.forEach((entry) => {
+      const fam = getModelFamily(entry.item.model) || "UNKNOWN";
+      if (!groups.has(fam)) groups.set(fam, []);
+      groups.get(fam).push(entry);
+    });
 
+    const rowsHtml = [];
+    let groupNo = 0;
+
+    [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([fam, entries]) => {
+      entries.sort((a, b) => eventOrderScore(a.item.event) - eventOrderScore(b.item.event));
+      groupNo += 1;
+      const isExpanded = expandedFamilies.has(fam);
+      const childCount = entries.length - 1;
+
+      entries.forEach(({ item, idx }, pos) => {
+        const isFirst = pos === 0;
+        if (!isFirst && !isExpanded) return;
+
+        const st = getDeliveryStatus(item);
+        const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
+        const p = item.process || {};
+        const del = item.delivery || {};
+
+        const noCell = isFirst
+          ? `<td class="text-center" style="white-space:nowrap;">
+               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')" title="Buka/tutup event lanjutan ${escapeHtml(fam)}">
+                 <span>${childCount > 0 ? (isExpanded ? "▾" : "▸") : "•"}</span>
+                 <span>${groupNo}</span>
+                 ${childCount > 0 ? `<span class="tree-count">+${childCount}</span>` : ""}
+               </button>
+             </td>`
+          : `<td class="text-center">↳ ${groupNo}.${pos + 1}</td>`;
+
+        rowsHtml.push(`
+          <tr class="${isFirst ? "group-parent" : "group-child"}">
+            ${noCell}
+            <td><b>${escapeHtml(item.model)}</b><span class="model-sub">${escapeHtml(fam)}</span></td>
+            <td class="text-center">${escapeHtml(item.event)}</td>
+            <td class="text-right"><b>${Number(item.runningQty || 0)}</b></td>
+            <td class="text-center">${escapeHtml(p.laser || "-")}</td>
+            <td class="text-center">${escapeHtml(p.smt || "-")}</td>
+            <td class="text-center">${escapeHtml(p.router || "-")}</td>
+            <td class="text-center">${escapeHtml(p.coating || "-")}</td>
+            <td class="text-center">${escapeHtml(p.rw || "-")}</td>
+            <td class="text-center">${escapeHtml(p.oqc || "-")}</td>
+            ${renderNgCell(item.defects)}
+            ${renderWipCell(item, wipMap.get(idx))}
+            <td class="text-center">${escapeHtml(formatDate(del.plan))}</td>
+            <td class="text-center"><span class="status-pill ${actClass}">${escapeHtml(formatDate(del.actual))}</span></td>
+            <td class="text-right"><b>${del.qty === "" || del.qty === undefined || del.qty === null ? "-" : Number(del.qty)}</b></td>
+            ${renderDelayCell(item, st)}
+            <td class="edit-only text-center" style="white-space:nowrap;">
+              <button class="btn-light btn-sm" onclick="openEditModal(${idx})">Edit</button>
+              <button class="btn-danger btn-sm" onclick="deleteEvent(${idx})">Hapus</button>
+            </td>
+          </tr>
+        `);
+      });
+    });
+
+    document.getElementById("tableBody").innerHTML = rowsHtml.join("");
     renderCharts(filtered);
   }
 
@@ -1101,6 +1170,14 @@
     render();
     await pushToCloud();
   }
+
+  document.getElementById("btnToggleAllGroups").onclick = () => {
+    const families = [...new Set(getFilteredData().map(x => getModelFamily(x.item.model)).filter(Boolean))];
+    const allExpanded = families.length > 0 && families.every(f => expandedFamilies.has(f));
+    if (allExpanded) expandedFamilies.clear();
+    else families.forEach(f => expandedFamilies.add(f));
+    render();
+  };
 
   document.getElementById("btnLoginToggle").onclick = () => {
     if (isAdmin) {

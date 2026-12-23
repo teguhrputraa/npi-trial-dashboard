@@ -40,12 +40,30 @@
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
     }
     .brand { display: flex; align-items: center; gap: 11px; }
-    .brand-icon {
-      width: 36px; height: 36px; border-radius: 9px;
-      background: rgba(255,255,255,0.14);
-      display: grid; place-items: center;
-      border: 1px solid rgba(255,255,255,0.22);
+    .brand-logo-box {
+      background: #ffffff;
+      border-radius: 9px;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      min-width: 44px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
     }
+    .brand-logo-box img {
+      height: 100%;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .brand-fallback {
+      display: none;
+      color: #1e3a8a;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-logo-box.is-fallback .brand-fallback { display: inline-flex; }
     .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.2px; }
     .brand p { margin: 1px 0 0; font-size: 0.74rem; color: #dbeafe; }
 
@@ -292,10 +310,13 @@
 
 <header>
   <div class="brand">
-    <div class="brand-icon" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 21h18M5 21V10l5 3V9l5 3V5h6v16"/>
-      </svg>
+    <div class="brand-logo-box" id="brandLogoBox">
+      <img src="siix-logo.png" alt="SIIX Logo" onerror="this.style.display='none'; this.parentElement.classList.add('is-fallback');" />
+      <span class="brand-fallback" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M5 21V10l5 3V9l5 3V5h6v16"/>
+        </svg>
+      </span>
     </div>
     <div>
       <h1>NPI Trial Production Dashboard</h1>
@@ -977,7 +998,7 @@
     let groupNo = 0;
 
     [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([fam, entries]) => {
-      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event)); // Event terakhir di atas
+      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event));
       groupNo += 1;
       const isExpanded = expandedFamilies.has(fam);
       const olderCount = entries.length - 1;
@@ -1057,7 +1078,6 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      // Donut awal: NG (scrap) saja; hover/tap menampilkan Rework (orange) & Master Sample (ungu)
       const scrapV = totals.totalScrap;
       const reworkV = totals.totalRework;
       const sampleV = totals.totalSample;

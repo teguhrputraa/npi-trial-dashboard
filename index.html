@@ -91,6 +91,7 @@
       display: inline-flex; align-items: center; gap: 5px;
       transition: 0.15s ease;
     }
+    button:disabled, .btn.is-disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
     .btn-primary { background: var(--blue); color: #fff; }
     .btn-primary:hover { background: #1d4ed8; }
     .btn-success { background: var(--success); color: #fff; }
@@ -327,8 +328,8 @@
     <span class="sync-pill"><span class="dot-sync"></span><span id="syncStatus">Local / Belum Sync</span></span>
     <span id="modeBadge" class="mode-pill">Read-Only Mode</span>
     <button class="btn-outline" id="btnRefresh">Refresh</button>
-    <button class="btn-outline" id="btnExport">Export JSON</button>
-    <label class="btn btn-outline edit-only-flex" style="margin:0;">
+    <button class="btn-outline edit-only-flex" id="btnExport">Export JSON</button>
+    <label class="btn btn-outline edit-only-flex" id="btnImportLabel" style="margin:0;">
       Import JSON
       <input type="file" id="importFile" accept=".json" style="display:none;" />
     </label>
@@ -730,6 +731,22 @@
   let chartTrendInstance = null;
   let chartDonutInstance = null;
   const expandedFamilies = new Set();
+
+  const btnExportEl = document.getElementById("btnExport");
+  const importFileInput = document.getElementById("importFile");
+  const btnImportLabelEl = document.getElementById("btnImportLabel");
+  const btnConfigEl = document.getElementById("btnConfig");
+
+  function syncAdminUiState() {
+    document.body.classList.toggle("is-admin", isAdmin);
+    btnExportEl.disabled = !isAdmin;
+    importFileInput.disabled = !isAdmin;
+    btnImportLabelEl.classList.toggle("is-disabled", !isAdmin);
+    btnConfigEl.disabled = !isAdmin;
+    document.getElementById("modeBadge").textContent = isAdmin ? "Admin / Edit Mode" : "Read-Only Mode";
+    document.getElementById("modeBadge").classList.toggle("is-edit", isAdmin);
+    document.getElementById("btnLoginToggle").textContent = isAdmin ? "Logout" : "Login Admin";
+  }
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -1211,6 +1228,7 @@
   }
 
   function openEditModal(idx = -1) {
+    if (!isAdmin) return alert("Login Admin dulu untuk mengubah data.");
     hideInfoTooltip(true);
     document.getElementById("editIndex").value = idx;
     document.getElementById("defectContainer").innerHTML = "";
@@ -1245,6 +1263,7 @@
   }
 
   async function deleteEvent(idx) {
+    if (!isAdmin) return alert("Login Admin dulu untuk menghapus data.");
     if (!confirm(`Hapus ${data[idx].model} - ${data[idx].event}?`)) return;
     data.splice(idx, 1); render(); await pushToCloud();
   }
@@ -1259,11 +1278,9 @@
 
   document.getElementById("btnLoginToggle").onclick = () => {
     if (isAdmin) {
-      isAdmin = false; sessionPass = "";
-      document.body.classList.remove("is-admin");
-      document.getElementById("modeBadge").textContent = "Read-Only Mode";
-      document.getElementById("modeBadge").classList.remove("is-edit");
-      document.getElementById("btnLoginToggle").textContent = "Login Admin";
+      isAdmin = false;
+      sessionPass = "";
+      syncAdminUiState();
     } else {
       document.getElementById("adminPassword").value = "";
       openModal("loginModal");
@@ -1273,20 +1290,20 @@
   document.getElementById("btnSubmitLogin").onclick = () => {
     const pass = document.getElementById("adminPassword").value;
     if (!pass) return alert("Masukkan password!");
-    sessionPass = pass; isAdmin = true;
-    document.body.classList.add("is-admin");
-    document.getElementById("modeBadge").textContent = "Admin / Edit Mode";
-    document.getElementById("modeBadge").classList.add("is-edit");
-    document.getElementById("btnLoginToggle").textContent = "Logout";
+    sessionPass = pass;
+    isAdmin = true;
+    syncAdminUiState();
     closeModal("loginModal");
   };
 
-  document.getElementById("btnConfig").onclick = () => {
+  btnConfigEl.onclick = () => {
+    if (!isAdmin) return alert("Login Admin dulu untuk mengubah Config URL.");
     document.getElementById("scriptUrlInput").value = getScriptUrl();
     openModal("configModal");
   };
 
   document.getElementById("btnSaveConfig").onclick = async () => {
+    if (!isAdmin) return alert("Login Admin dulu untuk menyimpan Config URL.");
     const url = document.getElementById("scriptUrlInput").value.trim();
     try { localStorage.setItem(URL_KEY, url); } catch {}
     closeModal("configModal"); await pullFromCloud();
@@ -1297,6 +1314,7 @@
   document.getElementById("btnAddDefectRow").onclick = () => addDefectRow();
 
   document.getElementById("btnSaveEvent").onclick = async () => {
+    if (!isAdmin) return alert("Login Admin dulu untuk menyimpan data.");
     const model = document.getElementById("fModel").value.trim();
     const event = document.getElementById("fEvent").value.trim();
     if (!model || !event) return alert("Model dan Event wajib diisi!");
@@ -1345,7 +1363,8 @@
   document.getElementById("filterDelivery").onchange = render;
   document.getElementById("searchInput").oninput = render;
 
-  document.getElementById("btnExport").onclick = () => {
+  btnExportEl.onclick = () => {
+    if (!isAdmin) return alert("Login Admin dulu untuk Export JSON.");
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1353,7 +1372,11 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  document.getElementById("importFile").onchange = async (e) => {
+  importFileInput.onchange = async (e) => {
+    if (!isAdmin) {
+      e.target.value = "";
+      return alert("Login Admin dulu untuk Import JSON.");
+    }
     const file = e.target.files[0];
     if (!file) return;
     try {
@@ -1364,6 +1387,7 @@
     finally { e.target.value = ""; }
   };
 
+  syncAdminUiState();
   render();
   pullFromCloud();
 </script>

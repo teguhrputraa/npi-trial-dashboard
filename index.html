@@ -34,11 +34,13 @@
   main{max-width:1500px;margin:14px auto;padding:0 14px 42px}
   .banner{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:var(--radius);padding:9px 14px;font-size:.8rem;margin-bottom:12px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 1px 3px rgba(15,23,42,.04)}
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
-  .kpi{padding:12px 15px;border-top:3px solid var(--c,var(--blue))}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .kpi{padding:12px 15px}
   .kpi span,.kpi small{display:block;font-size:.73rem;color:var(--muted)}
   .kpi span{font-weight:700}
-  .kpi b{display:block;font-size:1.55rem;line-height:1.3;color:var(--c,var(--text))}
+  .kpi small span{display:inline;color:inherit}
+  .kpi small span.bad-text{color:var(--red)}
+  .kpi b{display:block;font-size:1.55rem;line-height:1.3;color:var(--text)}
   .charts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
   .chart{padding:13px 15px;min-width:0}
   .chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:28px}
@@ -56,12 +58,8 @@
   td.left{text-align:left}
   .link{background:none;padding:0;border:0;color:var(--text);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
   .sub{display:block;font-size:.67rem;color:var(--muted)}
-  .proc{display:inline-block;padding:2px 6px;border-radius:6px;white-space:nowrap}
-  .proc.done{background:#dcfce7;color:#166534}
-  .proc.today{background:#dbeafe;color:#1e40af;font-weight:700;outline:1px solid #60a5fa}
-  .proc.next{color:var(--muted);border:1px dashed #cbd5e1}
   .status{display:inline-block;padding:3px 7px;border-radius:6px;font-weight:700;font-size:.72rem;white-space:nowrap}
-  .ONTIME{background:#dcfce7;color:#166534}
+  .ONTIME{background:#f1f5f9;color:#334155}
   .DELAY,.OVERDUE{background:var(--red);color:#fff}
   .SOON{background:#fef08a;color:#854d0e}
   .OPEN,.NOPLAN{background:#e2e8f0;color:#475569}
@@ -84,7 +82,30 @@
   .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
   .error{color:var(--red);font-size:.78rem;margin-top:8px}
   .empty{padding:28px;text-align:center;color:var(--muted)}
-  @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
+  .attention{padding:12px 15px;margin-bottom:14px}
+  .attention h3{margin-bottom:8px}
+  .alerts{display:flex;flex-wrap:wrap;gap:8px}
+  .alert{background:#fff;border:1px solid var(--border);border-left:4px solid var(--amber);font-weight:500;text-align:left}
+  .alert.bad{border-left-color:var(--red)}
+  .ok{font-size:.8rem;color:var(--muted)}
+  .models{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px}
+  .model{display:block;width:100%;text-align:left;padding:12px 15px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);font-weight:400}
+  .model .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .model .top b{font-size:.95rem}
+  .model .nums{display:flex;gap:18px;margin-top:8px;align-items:flex-end}
+  .model .nums span{font-size:.68rem;color:var(--muted)}
+  .model .nums b{display:block;font-size:1.15rem;color:var(--text)}
+  .model svg{margin-left:auto}
+  .bad-text,.kpi b.bad-text,.model .nums b.bad-text{color:var(--red)}
+  .stage{background:none;border:0;padding:2px 4px;flex-direction:column;align-items:flex-start;gap:3px;font-weight:500}
+  .dots{display:flex;gap:3px}
+  .dots i{width:16px;height:6px;border-radius:3px;background:#e2e8f0}
+  .dots i.done{background:#475569}.dots i.today{background:var(--blue)}
+  .multi{height:235px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+  .multi>div{flex:1;min-height:70px;display:flex;flex-direction:column}
+  .multi small{font-size:.72rem;font-weight:700}
+  .multi .mini{position:relative;flex:1;min-height:0}
+  @media(max-width:1200px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
   @media(max-width:760px){
     header{position:static;padding:10px 12px}
     .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
@@ -105,11 +126,12 @@
     header{position:static}
     header .actions,.toolbar,.banner,.admin-only,body.is-admin .admin-only,#tooltip{display:none!important}
     main{margin:8px 0;padding:0}
-    .kpis{grid-template-columns:repeat(6,1fr)}
+    .kpis{grid-template-columns:repeat(4,1fr)}
     .charts{grid-template-columns:repeat(3,1fr)}
     .wrap{height:180px}
     table{font-size:8pt}th,td{padding:3px}
-    tr,.card.chart{break-inside:avoid}
+    tr,.card.chart,.model{break-inside:avoid}
+    .models{grid-template-columns:repeat(3,1fr)}.multi{height:180px}
   }
 </style>
 </head>
@@ -137,16 +159,18 @@
 
 <main>
   <div class="banner" id="banner" hidden></div>
+  <section class="card attention"><h3>Perlu Perhatian</h3><div class="alerts" id="alerts"></div></section>
   <section class="kpis" id="kpis"></section>
+  <section class="models" id="models"></section>
 
   <section class="charts">
     <div class="card chart">
-      <div class="chart-head"><h3>Perbandingan Model</h3></div>
+      <div class="chart-head"><h3>Running Qty vs NG</h3></div>
       <div class="wrap"><canvas id="cModel"></canvas></div>
     </div>
     <div class="card chart">
-      <div class="chart-head"><h3>Tren NG Rate per Event (scrap)</h3></div>
-      <div class="wrap"><canvas id="cTrend"></canvas></div>
+      <div class="chart-head"><h3>Tren NG Rate per Model</h3><span class="ok" id="targetLabel"></span></div>
+      <div class="multi" id="trends"></div>
     </div>
     <div class="card chart">
       <div class="chart-head">
@@ -183,21 +207,16 @@
         <thead>
           <tr>
             <th rowspan="2">#</th><th rowspan="2">Model</th><th rowspan="2">Event</th><th rowspan="2">Running Qty</th>
-            <th colspan="6">Process (berdasarkan jadwal)</th>
+            <th rowspan="2">Progress Proses<br><small>berdasarkan jadwal</small></th>
             <th rowspan="2">NG Scrap</th><th rowspan="2">WIP / FG</th>
             <th colspan="3">Delivery</th><th rowspan="2">Status</th><th rowspan="2" class="admin-only">Aksi</th>
           </tr>
-          <tr><th>Laser</th><th>SMT</th><th>Router+ICT</th><th>Coating</th><th>RW+FCT+LED+FVI</th><th>OQC</th><th>Plan</th><th>Actual</th><th>Qty</th></tr>
+          <tr><th>Plan</th><th>Actual</th><th>Qty</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
-    <div class="legend">
-      <span><span class="proc done">Sudah lewat</span></span>
-      <span><span class="proc today">Hari ini</span></span>
-      <span><span class="proc next">Akan datang</span></span>
-      <span>Klik nama model untuk melihat riwayat. Arahkan atau tap angka NG / WIP untuk rincian.</span>
-    </div>
+    <div class="legend"><span>Arahkan atau tap Progress, NG, dan WIP untuk rincian. Klik nama model untuk riwayat.</span></div>
   </section>
 </main>
 
@@ -270,11 +289,11 @@ const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOx
 const URL_KEY = "npi_trial_script_url_v1";
 const CACHE_KEY = "npi_trial_cache_v3";
 const XLSX_SRC = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-const CAT = { SCRAP: "NG (scrap)", REWORK: "NG rework", SAMPLE: "NG (master sample)" };
+const NG_TARGET = 5;    // batas NG rate (%) yang dianggap wajar. SESUAIKAN dengan standar tim.
+const CAT = { ADJUST: "Penyesuaian stok", SCRAP: "NG (scrap)", REWORK: "NG rework", SAMPLE: "NG (master sample)" };
 const PROC = [["laser","Laser"],["smt","SMT"],["router","Router+ICT"],["coating","Coating"],["rw","RW+FCT+LED+FVI"],["oqc","OQC"]];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const STATUS = { ONTIME:"On Time", DELAY:"Delay", OVERDUE:"Overdue", SOON:"Segera jatuh tempo", OPEN:"Open", NOPLAN:"Tanpa plan" };
-const COLORS = ["#2563eb","#f59e0b","#7c3aed","#0d9488","#dc2626","#64748b"];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -298,7 +317,9 @@ function category(c) {
   return "SCRAP";
 }
 const defectsOf = it => Array.isArray(it.defects) ? it.defects : [];
-const ngQty = (it, cat = "SCRAP") => defectsOf(it).filter(d => category(d.category) === cat).reduce((a, d) => a + num(d.qty), 0);
+// "Penyesuaian" adalah koreksi stok, bukan cacat: mengurangi WIP tetapi tidak dihitung NG
+const categoryOf = d => /penyesuaian/i.test(`${d.type} ${d.category}`) ? "ADJUST" : category(d.category);
+const ngQty = (it, cat = "SCRAP") => defectsOf(it).filter(d => categoryOf(d) === cat).reduce((a, d) => a + num(d.qty), 0);
 function eventOrder(name) {
   const m = /^T?\s*(\d+)(.*)$/i.exec(String(name || "").trim());
   return m ? num(m[1]) * 10 + (/add/i.test(m[2]) ? 1 : 0) : 9999;
@@ -310,11 +331,11 @@ function computeWip(items) {
   groups.forEach(list => {
     let prev = 0;
     [...list].sort(byEvent).forEach(it => {
-      const run = num(it.runningQty), del = num(it.delivery?.qty), scrap = ngQty(it);
-      const calc = prev + run - del - scrap;
+      const run = num(it.runningQty), del = num(it.delivery?.qty), scrap = ngQty(it), adj = ngQty(it, "ADJUST");
+      const calc = prev + run - del - scrap - adj;
       const manual = Boolean(it.wipManualEnabled) && it.wipManualQty !== null && it.wipManualQty !== "" && !isNaN(it.wipManualQty);
       const value = manual ? Number(it.wipManualQty) : calc;
-      map.set(it, { value, calc, prev, run, del, scrap, manual });
+      map.set(it, { value, calc, prev, run, del, scrap, adj, manual });
       prev = value;
     });
   });
@@ -442,9 +463,32 @@ function render() {
     (st === "ALL" || status(it) === st) &&
     (!q || [it.model, it.event, it.wip, it.reasonDelay, ...defectsOf(it).map(d => `${d.type} ${d.category}`)].join(" ").toLowerCase().includes(q)));
 
+  renderAlerts();
   renderKpis();
+  renderModels();
   renderTable();
   renderCharts();
+}
+
+const latestOf = list => [...list].sort(byEvent).at(-1);
+const pct = v => v.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+
+function renderAlerts() {
+  const out = [];
+  const add = (bad, text, fam, st = "ALL") => out.push({ bad, html: `<button class="alert ${bad ? "bad" : ""}" data-act="focus" data-fam="${esc(fam)}" data-status="${st}">${esc(text)}</button>` });
+  groupBy(data).forEach((list, fam) => {
+    const last = latestOf(list), w = wip.get(last), r = rate([last]);
+    list.forEach(it => {
+      const s = status(it), name = `${it.model} ${it.event}`;
+      if (s === "OVERDUE") add(true, `${name}: overdue, plan ${showDate(it.delivery.plan)}`, fam, s);
+      if (s === "SOON") add(false, `${name}: jatuh tempo ${showDate(it.delivery.plan)}`, fam, s);
+    });
+    if (status(last) === "DELAY") add(true, `${last.model} ${last.event}: delivery terlambat`, fam, "DELAY");
+    if (r > NG_TARGET) add(true, `${fam} ${last.event}: NG rate ${pct(r)} (target ${NG_TARGET}%)`, fam);
+    if (w.value < 0) add(true, `${fam}: WIP minus (${w.value}), cek data`, fam);
+  });
+  out.sort((a, b) => b.bad - a.bad);
+  $("alerts").innerHTML = out.map(a => a.html).join("") || `<span class="ok">Tidak ada yang perlu ditindaklanjuti saat ini.</span>`;
 }
 
 function renderKpis() {
@@ -453,25 +497,64 @@ function renderKpis() {
   const count = s => filtered.filter(it => status(it) === s).length;
   const ontime = count("ONTIME"), late = count("DELAY"), overdue = count("OVERDUE");
   const due = ontime + late + overdue;
-  const groups = groupBy(filtered);
-  const all = groupBy(data);
-  const stock = [...groups.keys()].reduce((a, f) => a + wip.get([...all.get(f)].sort(byEvent).at(-1)).value, 0);
-  const card = (label, value, sub, color) => `<div class="card kpi" style="--c:${color}"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+  const groups = groupBy(filtered), all = groupBy(data);
+  const stock = [...groups.keys()].reduce((a, f) => a + wip.get(latestOf(all.get(f))).value, 0);
+
+  // Pembanding: event terakhir vs event sebelumnya, pada model yang sama
+  const lastList = [], prevList = [];
+  groups.forEach((_, f) => {
+    const s = [...all.get(f)].sort(byEvent);
+    if (s.length > 1) { lastList.push(s.at(-1)); prevList.push(s.at(-2)); }
+  });
+  const now = rate(lastList), before = rate(prevList);
+  const compare = now === null || before === null ? "" :
+    `Event terakhir ${pct(now)} <span class="${now > before ? "bad-text" : ""}">${now > before ? "▲" : now < before ? "▼" : "="} ${pct(Math.abs(now - before))}</span> dari sebelumnya`;
+  const total = run ? scrap / run * 100 : 0;
+  const card = (label, value, sub, sub2 = "", bad = false) => `<div class="card kpi"><span>${label}</span><b class="${bad ? "bad-text" : ""}">${value}</b><small>${sub}</small><small>${sub2}</small></div>`;
   $("kpis").innerHTML =
-    card("Total Model", groups.size, `${filtered.length} event trial`, "#2563eb") +
-    card("Total Running Qty", run.toLocaleString("id-ID"), "Unit berjalan", "#1e3a8a") +
-    card("NG (scrap)", scrap.toLocaleString("id-ID"), `NG rate ${run ? (scrap / run * 100).toFixed(1) : 0}% · Rework ${sum(it => ngQty(it, "REWORK"))} · Sample ${sum(it => ngQty(it, "SAMPLE"))}`, "#dc2626") +
-    card("On Time Delivery", due ? Math.round(ontime / due * 100) + "%" : "-", `${ontime}/${due} event · Delay ${late} · Overdue ${overdue}`, "#4338ca") +
-    card("Total Delivery Qty", sum(it => num(it.delivery?.qty)).toLocaleString("id-ID"), "Unit terkirim", "#16a34a") +
-    card("WIP / FG saat ini", stock.toLocaleString("id-ID"), "Posisi event terakhir tiap model", "#0d9488");
+    card("On Time Delivery", due ? Math.round(ontime / due * 100) + "%" : "-", `${ontime}/${due} event`, `Delay ${late} · Overdue ${overdue}`, overdue > 0) +
+    card("NG Rate (scrap)", pct(total), `${scrap} pcs · Rework ${sum(it => ngQty(it, "REWORK"))} · Sample ${sum(it => ngQty(it, "SAMPLE"))} · Penyesuaian ${sum(it => ngQty(it, "ADJUST"))}`, compare, total > NG_TARGET) +
+    card("Total Delivery Qty", sum(it => num(it.delivery?.qty)).toLocaleString("id-ID"), `dari ${run.toLocaleString("id-ID")} unit running`, `${groups.size} model · ${filtered.length} event trial`) +
+    card("WIP / FG saat ini", stock.toLocaleString("id-ID"), "Posisi event terakhir tiap model", "", stock < 0);
+}
+
+function spark(values) {
+  const v = values.filter(x => x !== null);
+  if (v.length < 2) return "";
+  const max = Math.max(...v, NG_TARGET), x = i => 3 + i * 104 / (v.length - 1), y = n => 33 - n / max * 30;
+  return `<svg width="110" height="36" aria-label="Tren NG rate"><line x1="0" x2="110" y1="${y(NG_TARGET)}" y2="${y(NG_TARGET)}" stroke="#cbd5e1" stroke-dasharray="3 3"/><polyline fill="none" stroke="#475569" stroke-width="1.8" points="${v.map((n, i) => `${x(i)},${y(n)}`).join(" ")}"/><circle cx="${x(v.length - 1)}" cy="${y(v.at(-1))}" r="3" fill="${v.at(-1) > NG_TARGET ? "#dc2626" : "#475569"}"/></svg>`;
+}
+
+function renderModels() {
+  const all = groupBy(data);
+  $("models").innerHTML = [...groupBy(filtered).keys()].map(f => {
+    const list = [...all.get(f)].sort(byEvent), last = list.at(-1), s = status(last), r = rate([last]);
+    return `<button class="model" data-act="history" data-fam="${esc(f)}">
+      <div class="top"><b>${esc(last.model)} · ${esc(last.event)}</b><span class="status ${s}">${STATUS[s]}</span></div>
+      <div class="nums">
+        <span>NG rate<b class="${r > NG_TARGET ? "bad-text" : ""}">${r === null ? "-" : pct(r)}</b></span>
+        <span>WIP / FG<b class="${wip.get(last).value < 0 ? "bad-text" : ""}">${wip.get(last).value}</b></span>
+        <span>Kirim<b>${num(last.delivery?.qty)}</b></span>
+        ${spark(list.map(it => rate([it])))}
+      </div></button>`;
+  }).join("");
+}
+
+function stageCell(it) {
+  const t = today();
+  const steps = PROC.map(([k, label]) => ({ label, raw: it.process?.[k], date: toIso(it.process?.[k]) }));
+  const cls = x => !x.date ? "" : x.date < t ? "done" : x.date === t ? "today" : "";
+  const reached = steps.filter(x => x.date && x.date <= t).at(-1);
+  const text = steps.every(x => x.date && x.date < t) ? "Semua jadwal lewat" : reached ? reached.label : "Belum mulai";
+  return `<button class="stage" data-tip="${esc(steps.map(x => `${x.label}: ${x.raw || "-"}`).join("\n"))}"><span class="dots">${steps.map(x => `<i class="${cls(x)}"></i>`).join("")}</span>${esc(text)}</button>`;
 }
 
 function wipTip(it) {
   const w = wip.get(it);
-  return `WIP / FG (${w.manual ? "Manual" : "Auto"}): ${w.value} pcs\n${w.prev} (sisa lalu) + ${w.run} - ${w.del} (kirim) - ${w.scrap} (scrap) = ${w.calc}${it.wip ? "\n\n" + it.wip : ""}`;
+  return `WIP / FG (${w.manual ? "Manual" : "Auto"}): ${w.value} pcs\n${w.prev} (sisa lalu) + ${w.run} - ${w.del} (kirim) - ${w.scrap} (scrap)${w.adj ? ` - ${w.adj} (penyesuaian)` : ""} = ${w.calc}${it.wip ? "\n\n" + it.wip : ""}`;
 }
 function ngTip(it) {
-  return defectsOf(it).map(d => `${d.type || "-"} [${CAT[category(d.category)]}]: ${num(d.qty)}`).join("\n");
+  return defectsOf(it).map(d => `${d.type || "-"} [${CAT[categoryOf(d)]}]: ${num(d.qty)}`).join("\n");
 }
 
 function renderTable() {
@@ -486,20 +569,15 @@ function renderTable() {
       const scrap = ngQty(it);
       const first = pos ? `<span class="sub">↳</span>` :
         `<button class="sm chip blue" data-act="toggle" data-fam="${esc(fam)}" aria-expanded="${open}">${sorted.length > 1 ? (open ? "▾" : "▸") : "•"} ${n}${sorted.length > 1 ? ` (+${sorted.length - 1})` : ""}</button>`;
-      const proc = PROC.map(([k, label]) => {
-        const raw = it.process?.[k], i = toIso(raw);
-        const cls = !i ? "" : i < today() ? "done" : i === today() ? "today" : "next";
-        return `<td data-label="${label}"><span class="proc ${cls}">${esc(raw || "-")}</span></td>`;
-      }).join("");
       const note = it.reasonDelay || (s === "DELAY" ? "Terlambat dari jadwal plan" : "");
       out.push(`<tr class="${pos ? "child" : ""}">
         <td data-label="#">${first}</td>
         <td class="left" data-label="Model"><button class="link" data-act="history" data-fam="${esc(fam)}">${esc(it.model)}</button><span class="sub">${esc(fam)}</span></td>
         <td data-label="Event">${esc(it.event)}</td>
         <td class="num" data-label="Running Qty">${num(it.runningQty)}</td>
-        ${proc}
-        <td data-label="NG Scrap">${defectsOf(it).length ? `<button class="chip ${scrap ? "red" : ""}" data-tip="${esc(ngTip(it))}">${scrap}</button>` : "-"}</td>
-        <td data-label="WIP / FG"><button class="chip ${w.manual ? "purple" : w.value < 0 ? "red" : w.value ? "blue" : ""}" data-tip="${esc(wipTip(it))}">${w.value}</button></td>
+        <td class="left" data-label="Progress Proses">${stageCell(it)}</td>
+        <td data-label="NG Scrap">${defectsOf(it).length ? `<button class="chip ${rate([it]) > NG_TARGET ? "red" : ""}" data-tip="${esc(ngTip(it))}">${scrap}</button>` : "-"}</td>
+        <td data-label="WIP / FG"><button class="chip ${w.manual ? "purple" : w.value < 0 ? "red" : ""}" data-tip="${esc(wipTip(it))}">${w.value}</button></td>
         <td data-label="Plan">${esc(showDate(d.plan))}</td>
         <td data-label="Actual">${esc(showDate(d.actual))}</td>
         <td class="num" data-label="Qty Kirim">${d.qty === "" || d.qty == null ? "-" : num(d.qty)}</td>
@@ -508,7 +586,7 @@ function renderTable() {
       </tr>`);
     });
   });
-  $("rows").innerHTML = out.join("") || `<tr><td class="empty wide" colspan="17">Tidak ada data yang cocok.</td></tr>`;
+  $("rows").innerHTML = out.join("") || `<tr><td class="empty wide" colspan="12">Tidak ada data yang cocok.</td></tr>`;
   const fams = [...groupBy(filtered).keys()];
   $("btnToggle").textContent = fams.length && fams.every(f => expanded.has(f)) ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
 }
@@ -524,6 +602,25 @@ const rate = list => {
   return run ? +(list.reduce((a, it) => a + ngQty(it), 0) / run * 100).toFixed(1) : null;
 };
 
+function drawTrends(groups) {
+  Object.keys(charts).filter(k => k.startsWith("trend")).forEach(k => { charts[k].destroy(); delete charts[k]; });
+  $("targetLabel").textContent = `Garis putus = target ${NG_TARGET}%`;
+  const fams = [...groups.keys()];
+  $("trends").innerHTML = fams.map((f, i) => `<div><small>${esc(f)}</small><div class="mini"><canvas id="trend${i}"></canvas></div></div>`).join("");
+  fams.forEach((f, i) => {
+    const list = [...groups.get(f)].sort(byEvent);
+    draw("trend" + i, {
+      type: "line",
+      data: { labels: list.map(it => it.event), datasets: [
+        { label: "NG rate", data: list.map(it => rate([it])), borderColor: "#334155", borderWidth: 2, pointRadius: 3, pointBackgroundColor: list.map(it => rate([it]) > NG_TARGET ? "#dc2626" : "#334155") },
+        { label: "Target", data: list.map(() => NG_TARGET), borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1, pointRadius: 0 }
+      ] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y}%` } } },
+        scales: { x: { ticks: { font: { size: 10 } } }, y: { beginAtZero: true, ticks: { maxTicksLimit: 3, font: { size: 10 }, callback: v => v + "%" } } } }
+    });
+  });
+}
+
 function renderCharts() {
   const groups = groupBy(filtered), fams = [...groups.keys()];
   const total = (f, fn) => groups.get(f).reduce((a, it) => a + fn(it), 0);
@@ -531,26 +628,17 @@ function renderCharts() {
   draw("cModel", {
     type: "bar",
     data: { labels: fams, datasets: [
-      { label: "Running Qty", data: fams.map(f => total(f, it => num(it.runningQty))), backgroundColor: "#2563eb", borderRadius: 4 },
+      { label: "Running Qty", data: fams.map(f => total(f, it => num(it.runningQty))), backgroundColor: "#94a3b8", borderRadius: 4 },
       { label: "NG (scrap)", data: fams.map(f => total(f, it => ngQty(it))), backgroundColor: "#dc2626", borderRadius: 4 }
     ] },
     options: { plugins: { tooltip: { callbacks: { footer: i => `NG rate: ${rate(groups.get(i[0].label)) ?? 0}%` } } } }
   });
 
-  const names = new Map();
-  [...filtered].sort(byEvent).forEach(it => names.set(String(it.event).trim().toUpperCase(), String(it.event).trim()));
-  draw("cTrend", {
-    type: "line",
-    data: { labels: [...names.values()], datasets: fams.map((f, i) => ({
-      label: f, borderColor: COLORS[i % COLORS.length], backgroundColor: COLORS[i % COLORS.length], spanGaps: true,
-      data: [...names.keys()].map(k => rate(groups.get(f).filter(it => String(it.event).trim().toUpperCase() === k)))
-    })) },
-    options: { scales: { y: { beginAtZero: true, ticks: { callback: v => v + "%" } } } }
-  });
+  drawTrends(groups);
 
   const cat = $("ngCategory").value, types = new Map();
   filtered.forEach(it => defectsOf(it).forEach(d => {
-    if (category(d.category) !== cat || !num(d.qty)) return;
+    if (categoryOf(d) !== cat || !num(d.qty)) return;
     const label = String(d.type || "-").trim(), key = label.toUpperCase();
     types.set(key, { label: types.get(key)?.label || label, qty: (types.get(key)?.qty || 0) + num(d.qty) });
   }));
@@ -603,6 +691,14 @@ document.addEventListener("click", async e => {
   const { act, fam, idx, id } = el.dataset;
   if (act === "toggle") { expanded.has(fam) ? expanded.delete(fam) : expanded.add(fam); render(); }
   if (act === "history") showHistory(fam);
+  if (act === "focus") {
+    $("filterModel").value = fam;
+    $("filterStatus").value = el.dataset.status;
+    $("search").value = "";
+    expanded.add(fam);
+    render();
+    $("mainTable").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   if (act === "edit") openForm(data[idx]);
   if (act === "delete") {
     const it = data[idx];
@@ -623,7 +719,7 @@ function addDefect(d = { qty: 1, type: "", category: CAT.SCRAP }) {
   row.className = "defect";
   row.innerHTML = `<input type="number" min="1" class="d-qty" value="${num(d.qty) || 1}" aria-label="Qty" />
     <input class="d-type" value="${esc(d.type)}" placeholder="Jenis NG" />
-    <select class="d-cat">${Object.entries(CAT).map(([k, v]) => `<option value="${v}" ${category(d.category) === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <select class="d-cat">${Object.entries(CAT).map(([k, v]) => `<option value="${v}" ${categoryOf(d) === k ? "selected" : ""}>${v}</option>`).join("")}</select>
     <button type="button" class="sm danger" aria-label="Hapus baris">×</button>`;
   row.querySelector("button").onclick = () => row.remove();
   $("defects").append(row);
@@ -767,11 +863,11 @@ $("btnExcel").onclick = async () => {
   const events = items.map(it => ({
     Model: it.model, Event: it.event, "Running Qty": num(it.runningQty),
     ...Object.fromEntries(PROC.map(([k, l]) => [l, it.process?.[k] || ""])),
-    "NG Scrap": ngQty(it), "NG Rework": ngQty(it, "REWORK"), "NG Sample": ngQty(it, "SAMPLE"),
+    "NG Scrap": ngQty(it), "NG Rework": ngQty(it, "REWORK"), "NG Sample": ngQty(it, "SAMPLE"), "Penyesuaian": ngQty(it, "ADJUST"),
     "WIP/FG": wip.get(it).value, "Delivery Plan": it.delivery?.plan || "", "Delivery Actual": it.delivery?.actual || "",
     "Delivery Qty": num(it.delivery?.qty), Status: STATUS[status(it)], "Catatan WIP": it.wip || "", "Reason Delay": it.reasonDelay || ""
   }));
-  const ng = items.flatMap(it => defectsOf(it).map(d => ({ Model: it.model, Event: it.event, "Jenis NG": d.type, Kategori: CAT[category(d.category)], Qty: num(d.qty) })));
+  const ng = items.flatMap(it => defectsOf(it).map(d => ({ Model: it.model, Event: it.event, "Jenis NG": d.type, Kategori: CAT[categoryOf(d)], Qty: num(d.qty) })));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(events), "Trial Event");
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(ng), "Detail NG");

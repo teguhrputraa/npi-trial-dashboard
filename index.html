@@ -97,10 +97,15 @@
   .model .nums b{display:block;font-size:1.15rem;color:var(--text)}
   .model svg{margin-left:auto}
   .bad-text,.kpi b.bad-text,.model .nums b.bad-text{color:var(--red)}
-  .stage{background:none;border:0;padding:2px 4px;flex-direction:column;align-items:flex-start;gap:3px;font-weight:500}
-  .dots{display:flex;gap:3px}
-  .dots i{width:16px;height:6px;border-radius:3px;background:#e2e8f0}
-  .dots i.done{background:#475569}.dots i.today{background:var(--blue)}
+  .proc{display:inline-flex;flex-direction:column;align-items:center;padding:3px 6px;border-radius:6px;white-space:nowrap;line-height:1.35}
+  .proc b{font-size:.72rem;font-weight:600;opacity:.85}
+  .proc.done{background:#dcfce7;color:#166534}
+  .proc.today{background:#dbeafe;color:#1e40af;outline:1px solid #60a5fa}
+  .proc.next{color:var(--muted);border:1px dashed #cbd5e1}
+  .when{display:grid;grid-template-columns:1fr auto;gap:4px}
+  .when input{min-width:0}
+  #procFields{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  #mainTable th,#mainTable td{padding-left:5px;padding-right:5px}
   .multi{height:235px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
   .multi>div{flex:1;min-height:70px;display:flex;flex-direction:column}
   .multi small{font-size:.72rem;font-weight:700}
@@ -207,16 +212,17 @@
         <thead>
           <tr>
             <th rowspan="2">#</th><th rowspan="2">Model</th><th rowspan="2">Event</th><th rowspan="2">Running Qty</th>
-            <th rowspan="2">Progress Proses<br><small>berdasarkan jadwal</small></th>
+            <th colspan="6">Process (berdasarkan jadwal)</th>
             <th rowspan="2">NG Scrap</th><th rowspan="2">WIP / FG</th>
             <th colspan="3">Delivery</th><th rowspan="2">Status</th><th rowspan="2" class="admin-only">Aksi</th>
           </tr>
-          <tr><th>Plan</th><th>Actual</th><th>Qty</th></tr>
+          <tr><th>Laser</th><th>SMT</th><th>Router+ICT</th><th>Coating</th><th>RW+FCT+LED+FVI</th><th>OQC</th><th>Plan</th><th>Actual</th><th>Qty</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
-    <div class="legend"><span>Arahkan atau tap Progress, NG, dan WIP untuk rincian. Klik nama model untuk riwayat.</span></div>
+    <div class="legend"><span>Arahkan atau tap NG dan WIP untuk rincian. Klik nama model untuk riwayat.</span>
+      <span><span class="proc done">Sudah lewat</span></span><span><span class="proc today">Hari ini</span></span><span><span class="proc next">Akan datang</span></span></div>
   </section>
 </main>
 
@@ -540,13 +546,13 @@ function renderModels() {
   }).join("");
 }
 
-function stageCell(it) {
-  const t = today();
-  const steps = PROC.map(([k, label]) => ({ label, raw: it.process?.[k], date: toIso(it.process?.[k]) }));
-  const cls = x => !x.date ? "" : x.date < t ? "done" : x.date === t ? "today" : "";
-  const reached = steps.filter(x => x.date && x.date <= t).at(-1);
-  const text = steps.every(x => x.date && x.date < t) ? "Semua jadwal lewat" : reached ? reached.label : "Belum mulai";
-  return `<button class="stage" data-tip="${esc(steps.map(x => `${x.label}: ${x.raw || "-"}`).join("\n"))}"><span class="dots">${steps.map(x => `<i class="${cls(x)}"></i>`).join("")}</span>${esc(text)}</button>`;
+function processCells(it) {
+  return PROC.map(([k, label]) => {
+    const raw = it.process?.[k], time = it.processTime?.[k], date = toIso(raw);
+    const cls = !date ? "" : date < today() ? "done" : date === today() ? "today" : "next";
+    const body = raw || time ? `<span>${esc(raw || "-")}</span><b>${esc(time || "--:--")}</b>` : "-";
+    return `<td data-label="${label}"><span class="proc ${cls}">${body}</span></td>`;
+  }).join("");
 }
 
 function wipTip(it) {
@@ -575,7 +581,7 @@ function renderTable() {
         <td class="left" data-label="Model"><button class="link" data-act="history" data-fam="${esc(fam)}">${esc(it.model)}</button><span class="sub">${esc(fam)}</span></td>
         <td data-label="Event">${esc(it.event)}</td>
         <td class="num" data-label="Running Qty">${num(it.runningQty)}</td>
-        <td class="left" data-label="Progress Proses">${stageCell(it)}</td>
+        ${processCells(it)}
         <td data-label="NG Scrap">${defectsOf(it).length ? `<button class="chip ${rate([it]) > NG_TARGET ? "red" : ""}" data-tip="${esc(ngTip(it))}">${scrap}</button>` : "-"}</td>
         <td data-label="WIP / FG"><button class="chip ${w.manual ? "purple" : w.value < 0 ? "red" : ""}" data-tip="${esc(wipTip(it))}">${w.value}</button></td>
         <td data-label="Plan">${esc(showDate(d.plan))}</td>
@@ -586,7 +592,7 @@ function renderTable() {
       </tr>`);
     });
   });
-  $("rows").innerHTML = out.join("") || `<tr><td class="empty wide" colspan="12">Tidak ada data yang cocok.</td></tr>`;
+  $("rows").innerHTML = out.join("") || `<tr><td class="empty wide" colspan="17">Tidak ada data yang cocok.</td></tr>`;
   const fams = [...groupBy(filtered).keys()];
   $("btnToggle").textContent = fams.length && fams.every(f => expanded.has(f)) ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
 }
@@ -734,7 +740,7 @@ function openForm(item) {
   $("fRun").value = it.runningQty ?? "";
   $("procFields").innerHTML = PROC.map(([k, label]) => {
     const raw = it.process?.[k] || "", i = toIso(raw);
-    return `<label class="field">${label}<input type="date" id="p_${k}" value="${i}" />${raw && !i ? `<small>Nilai lama "${esc(raw)}" dipertahankan jika dikosongkan</small>` : ""}</label>`;
+    return `<div class="field">${label}<div class="when"><input type="date" id="p_${k}" value="${i}" aria-label="Tanggal ${label}" /><input type="time" id="t_${k}" value="${esc(it.processTime?.[k] || "")}" aria-label="Jam ${label}" /></div>${raw && !i ? `<small>Nilai lama "${esc(raw)}" dipertahankan jika dikosongkan</small>` : ""}</div>`;
   }).join("");
   $("fPlan").value = toIso(d.plan);
   $("fActual").value = toIso(d.actual);
@@ -771,6 +777,7 @@ $("eventForm").onsubmit = async e => {
     event: $("fEvent").value.trim(),
     runningQty: num($("fRun").value),
     process,
+    processTime: Object.fromEntries(PROC.map(([k]) => [k, $("t_" + k).value])),
     defects: [...$("defects").children].map(r => ({
       qty: num(r.querySelector(".d-qty").value),
       type: r.querySelector(".d-type").value.trim(),
@@ -862,7 +869,7 @@ $("btnExcel").onclick = async () => {
   const items = [...groupBy(filtered).values()].flatMap(l => [...l].sort(byEvent));
   const events = items.map(it => ({
     Model: it.model, Event: it.event, "Running Qty": num(it.runningQty),
-    ...Object.fromEntries(PROC.map(([k, l]) => [l, it.process?.[k] || ""])),
+    ...Object.fromEntries(PROC.flatMap(([k, l]) => [[l, it.process?.[k] || ""], [l + " (jam)", it.processTime?.[k] || ""]])),
     "NG Scrap": ngQty(it), "NG Rework": ngQty(it, "REWORK"), "NG Sample": ngQty(it, "SAMPLE"), "Penyesuaian": ngQty(it, "ADJUST"),
     "WIP/FG": wip.get(it).value, "Delivery Plan": it.delivery?.plan || "", "Delivery Actual": it.delivery?.actual || "",
     "Delivery Qty": num(it.delivery?.qty), Status: STATUS[status(it)], "Catatan WIP": it.wip || "", "Reason Delay": it.reasonDelay || ""

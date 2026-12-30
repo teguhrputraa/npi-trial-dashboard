@@ -102,7 +102,9 @@
   .proc.done{background:#dcfce7;color:#166534}
   .proc.today{background:#dbeafe;color:#1e40af;outline:1px solid #60a5fa}
   .proc.next{color:var(--muted);border:1px dashed #cbd5e1}
-  .when{display:grid;grid-template-columns:1fr auto;gap:4px}
+  .when{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .when input[type=date]{grid-column:1/-1}
+  .when label{display:flex;flex-direction:column;gap:2px;font-weight:400;min-width:0}
   .when input{min-width:0}
   #procFields{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
   #mainTable th,#mainTable td{padding-left:5px;padding-right:5px}
@@ -548,9 +550,9 @@ function renderModels() {
 
 function processCells(it) {
   return PROC.map(([k, label]) => {
-    const raw = it.process?.[k], time = it.processTime?.[k], date = toIso(raw);
+    const raw = it.process?.[k], start = it.processTime?.[k], end = it.processEnd?.[k], date = toIso(raw);
     const cls = !date ? "" : date < today() ? "done" : date === today() ? "today" : "next";
-    const body = raw || time ? `<span>${esc(raw || "-")}</span><b>${esc(time || "--:--")}</b>` : "-";
+    const body = raw || start || end ? `<span>${esc(raw || "-")}</span><b>Mulai ${esc(start || "--:--")}</b><b>Selesai ${esc(end || "--:--")}</b>` : "-";
     return `<td data-label="${label}"><span class="proc ${cls}">${body}</span></td>`;
   }).join("");
 }
@@ -740,7 +742,7 @@ function openForm(item) {
   $("fRun").value = it.runningQty ?? "";
   $("procFields").innerHTML = PROC.map(([k, label]) => {
     const raw = it.process?.[k] || "", i = toIso(raw);
-    return `<div class="field">${label}<div class="when"><input type="date" id="p_${k}" value="${i}" aria-label="Tanggal ${label}" /><input type="time" id="t_${k}" value="${esc(it.processTime?.[k] || "")}" aria-label="Jam ${label}" /></div>${raw && !i ? `<small>Nilai lama "${esc(raw)}" dipertahankan jika dikosongkan</small>` : ""}</div>`;
+    return `<div class="field">${label}<div class="when"><input type="date" id="p_${k}" value="${i}" aria-label="Tanggal ${label}" /><label>Jam mulai<input type="time" id="t_${k}" value="${esc(it.processTime?.[k] || "")}" aria-label="Jam mulai ${label}" /></label><label>Jam selesai<input type="time" id="e_${k}" value="${esc(it.processEnd?.[k] || "")}" aria-label="Jam selesai ${label}" /></label></div>${raw && !i ? `<small>Nilai lama "${esc(raw)}" dipertahankan jika dikosongkan</small>` : ""}</div>`;
   }).join("");
   $("fPlan").value = toIso(d.plan);
   $("fActual").value = toIso(d.actual);
@@ -778,6 +780,7 @@ $("eventForm").onsubmit = async e => {
     runningQty: num($("fRun").value),
     process,
     processTime: Object.fromEntries(PROC.map(([k]) => [k, $("t_" + k).value])),
+    processEnd: Object.fromEntries(PROC.map(([k]) => [k, $("e_" + k).value])),
     defects: [...$("defects").children].map(r => ({
       qty: num(r.querySelector(".d-qty").value),
       type: r.querySelector(".d-type").value.trim(),
@@ -869,7 +872,7 @@ $("btnExcel").onclick = async () => {
   const items = [...groupBy(filtered).values()].flatMap(l => [...l].sort(byEvent));
   const events = items.map(it => ({
     Model: it.model, Event: it.event, "Running Qty": num(it.runningQty),
-    ...Object.fromEntries(PROC.flatMap(([k, l]) => [[l, it.process?.[k] || ""], [l + " (jam)", it.processTime?.[k] || ""]])),
+    ...Object.fromEntries(PROC.flatMap(([k, l]) => [[l, it.process?.[k] || ""], [l + " (mulai)", it.processTime?.[k] || ""], [l + " (selesai)", it.processEnd?.[k] || ""]])),
     "NG Scrap": ngQty(it), "NG Rework": ngQty(it, "REWORK"), "NG Sample": ngQty(it, "SAMPLE"), "Penyesuaian": ngQty(it, "ADJUST"),
     "WIP/FG": wip.get(it).value, "Delivery Plan": it.delivery?.plan || "", "Delivery Actual": it.delivery?.actual || "",
     "Delivery Qty": num(it.delivery?.qty), Status: STATUS[status(it)], "Catatan WIP": it.wip || "", "Reason Delay": it.reasonDelay || ""

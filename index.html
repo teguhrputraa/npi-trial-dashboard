@@ -1,1395 +1,807 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NPI Trial Production Dashboard</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --bg: #eef2f7;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --navy: #1e3a8a;
-      --blue: #2563eb;
-      --blue-soft: #eff6ff;
-      --scrap: #dc2626;
-      --rework: #f59e0b;
-      --sample: #7c3aed;
-      --success: #16a34a;
-      --border: #dbe3ee;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-
-    /* Header */
-    header {
-      background: linear-gradient(90deg, #172554 0%, #1d4ed8 100%);
-      color: #fff;
-      padding: 13px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
-    }
-    .brand { display: flex; align-items: center; gap: 11px; }
-    .brand-logo-box {
-      background: #ffffff;
-      border-radius: 9px;
-      padding: 4px 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 38px;
-      min-width: 44px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
-    }
-    .brand-logo-box img {
-      height: 100%;
-      width: auto;
-      display: block;
-      object-fit: contain;
-    }
-    .brand-fallback {
-      display: none;
-      color: #1e3a8a;
-      align-items: center;
-      justify-content: center;
-    }
-    .brand-logo-box.is-fallback .brand-fallback { display: inline-flex; }
-    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.2px; }
-    .brand p { margin: 1px 0 0; font-size: 0.74rem; color: #dbeafe; }
-
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .sync-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 0.74rem; color: #e2e8f0;
-      padding: 5px 10px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.35);
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-    .dot-sync { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
-    .mode-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 5px 10px; border-radius: 999px;
-      font-size: 0.74rem; font-weight: 600;
-      background: rgba(255,255,255,0.14); color: #fff;
-      border: 1px solid rgba(255,255,255,0.25);
-    }
-    .mode-pill.is-edit { background: #16a34a; border-color: #22c55e; }
-
-    button, .btn {
-      cursor: pointer; border: none; border-radius: 8px;
-      padding: 7px 11px; font-size: 0.78rem; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 5px;
-      transition: 0.15s ease;
-    }
-    button:disabled, .btn.is-disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
-    .btn-primary { background: var(--blue); color: #fff; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--scrap); color: #fff; }
-    .btn-outline {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.28);
-      color: #fff;
-    }
-    .btn-outline:hover { background: rgba(255,255,255,0.2); }
-    .btn-light { background: #e2e8f0; color: #0f172a; }
-    .btn-light:hover { background: #cbd5e1; }
-    .btn-sm { padding: 4px 8px; font-size: 0.73rem; }
-
-    main { max-width: 1500px; margin: 16px auto; padding: 0 14px 42px; }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .kpi-card {
-      background: var(--card);
-      padding: 13px 15px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      display: flex; align-items: center; gap: 12px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
-    }
-    .kpi-icon {
-      width: 42px; height: 42px; border-radius: 10px;
-      display: grid; place-items: center; flex-shrink: 0;
-    }
-    .ic-blue { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
-    .ic-green { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
-    .ic-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-    .ic-indigo { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
-    .ic-teal { background: #f0fdfa; color: #0d9488; border: 1px solid #99f6e4; }
-    .kpi-label { font-size: 0.73rem; color: var(--muted); font-weight: 700; }
-    .kpi-value { font-size: 1.48rem; font-weight: 800; line-height: 1.15; margin: 2px 0; }
-    .kpi-sub { font-size: 0.72rem; color: var(--muted); }
-
-    /* Charts */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 980px) { .charts-grid { grid-template-columns: 1fr; } }
-    .chart-card {
-      background: var(--card);
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      padding: 14px 16px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
-    }
-    .chart-head {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
-    }
-    .chart-title {
-      display: inline-flex; align-items: center; gap: 7px;
-      margin: 0; font-size: 0.92rem; font-weight: 700; color: #0f172a;
-    }
-    .chart-legend { display: inline-flex; align-items: center; gap: 12px; font-size: 0.73rem; color: var(--muted); }
-    .lg-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
-    .chart-wrap { position: relative; height: 245px; }
-
-    /* Donut Side Layout */
-    .donut-layout {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 10px;
-      align-items: center;
-      height: 245px;
-    }
-    .donut-wrap { position: relative; height: 225px; }
-    .donut-center {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      pointer-events: none;
-    }
-    .donut-center b { font-size: 1.35rem; font-weight: 800; color: #0f172a; line-height: 1.1; }
-    .donut-center span { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
-    .donut-legend { display: flex; flex-direction: column; gap: 8px; font-size: 0.76rem; }
-    .donut-leg-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .donut-leg-left { display: inline-flex; align-items: center; gap: 7px; }
-    .donut-circle { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-
-    /* Toolbar */
-    .toolbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      display: flex; flex-wrap: wrap;
-      justify-content: space-between; align-items: center;
-      gap: 10px; margin-bottom: 12px;
-    }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .filter-tag {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 0.76rem; font-weight: 700; color: #334155; margin-right: 2px;
-    }
-    input, select, textarea {
-      padding: 6px 10px; border: 1px solid #cbd5e1;
-      border-radius: 8px; font-size: 0.8rem; background: #fff;
-    }
-    .toolbar-note { font-size: 0.73rem; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
-
-    /* Table */
-    .table-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
-    }
-    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 1020px; }
-    th, td { border: 1px solid #e2e8f0; padding: 7px 8px; vertical-align: middle; text-align: left; }
-    thead th {
-      background: #f8fafc; font-weight: 700; text-align: center;
-      color: #1e293b; position: sticky; top: 0; z-index: 5;
-    }
-    tbody tr.group-parent { background: #ffffff; font-weight: 500; }
-    tbody tr.group-child { background: #f8fafc; }
-    tbody tr:hover { background: #eff6ff; }
-    .text-center { text-align: center; }
-    .text-right { text-align: right; }
-    .model-sub { display: block; font-size: 0.67rem; color: var(--muted); font-weight: 600; }
-
-    .tree-toggle {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: #eff6ff; color: #1d4ed8;
-      border: 1px solid #bfdbfe; border-radius: 6px;
-      padding: 2px 7px; font-size: 0.73rem; font-weight: 700;
-    }
-    .tree-toggle:hover { background: #dbeafe; }
-    .tree-count {
-      font-size: 0.65rem; background: #fff; color: #334155;
-      border: 1px solid #cbd5e1; border-radius: 999px; padding: 0 5px;
-    }
-
-    .status-pill {
-      display: inline-block; padding: 3px 7px; border-radius: 6px;
-      font-weight: 700; font-size: 0.72rem; white-space: nowrap;
-    }
-    .bg-ontime { background: #fef08a; color: #854d0e; }
-    .bg-delay { background: #dc2626; color: #fff; }
-    .bg-open { background: #e2e8f0; color: #475569; }
-
-    /* Chips */
-    .chip-cell { text-align: center; white-space: nowrap; }
-    .chip-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      min-width: 34px; padding: 3px 9px; border-radius: 999px;
-      font-weight: 700; font-size: 0.74rem; cursor: pointer;
-      border: 1px solid transparent; user-select: none;
-    }
-    .chip-empty { background: transparent; color: #94a3b8; cursor: default; }
-    .ng-chip.scrap-on { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-    .ng-chip.scrap-zero { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
-    .wip-chip { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    .wip-chip.zero { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-    .wip-chip.manual { background: #f3e8ff; color: #6d28d9; border-color: #ddd6fe; }
-    .wip-chip.minus { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-    .delay-chip { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
-    .delay-chip.note-only { background: #fef3c7; color: #b45309; border-color: #fde68a; }
-
-    /* Floating Tooltip */
-    .info-tooltip {
-      display: none; position: fixed; z-index: 260; max-width: 330px;
-      padding: 10px 12px; border-radius: 9px;
-      background: #0f172a; color: #f8fafc; font-size: 0.75rem; line-height: 1.45;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.32);
-      pointer-events: none; white-space: normal; overflow-wrap: break-word;
-    }
-    .info-tooltip.show { display: block; }
-    .tip-title { font-weight: 700; font-size: 0.71rem; color: #93c5fd; margin-bottom: 5px; text-transform: uppercase; }
-    .tip-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 3px; }
-    .tip-scrap { color: #fca5a5; font-weight: 700; }
-    .tip-rework { color: #fbbf24; font-weight: 700; }
-    .tip-sample { color: #c4b5fd; font-weight: 700; }
-
-    /* Admin Visibility */
-    .edit-only { display: none; }
-    body.is-admin .edit-only { display: table-cell; }
-    .edit-only-flex { display: none; }
-    body.is-admin .edit-only-flex { display: inline-flex; }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
-      display: none; align-items: center; justify-content: center;
-      z-index: 120; padding: 14px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 780px;
-      max-height: 92vh; overflow-y: auto; padding: 18px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
-    }
-    .modal h2 { margin: 0 0 12px; font-size: 1.05rem; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
-    .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-group label { font-size: 0.74rem; font-weight: 600; color: #475569; }
-    .check-row { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 600; color: #334155; }
-    .defect-row { display: grid; grid-template-columns: 76px 1fr 165px 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NPI Trial Production Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js"></script>
+<style>
+  :root{--bg:#eef2f7;--card:#fff;--text:#0f172a;--muted:#64748b;--blue:#2563eb;--red:#dc2626;--amber:#f59e0b;--green:#16a34a;--purple:#7c3aed;--border:#dbe3ee;--radius:12px}
+  *{box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(90deg,#172554,#1d4ed8);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:50;box-shadow:0 3px 12px rgba(15,23,42,.18)}
+  .brand,.actions,.filters,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .brand{gap:11px;flex-wrap:nowrap}
+  .logo{background:#fff;border-radius:9px;padding:4px 8px;height:38px;display:flex;align-items:center;color:#1e3a8a;font-weight:800}
+  .logo img{height:100%;display:block}
+  .brand h1{margin:0;font-size:1.08rem}
+  .brand p{margin:1px 0 0;font-size:.74rem;color:#dbeafe}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.22)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--amber)}
+  .pill.online i{background:#22c55e}.pill.offline i{background:#ef4444}
+  .pill.admin{background:var(--green)}
+  button,.btn{cursor:pointer;border:1px solid transparent;border-radius:8px;padding:7px 11px;font-size:.78rem;font-weight:600;background:#e2e8f0;color:var(--text);display:inline-flex;align-items:center;gap:5px}
+  button:hover{filter:brightness(.95)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  header button,header .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+  .primary,header .primary{background:var(--blue);color:#fff}
+  .success{background:var(--green);color:#fff}
+  .danger{background:var(--red);color:#fff}
+  .sm{padding:4px 8px;font-size:.73rem}
+  .admin-only{display:none!important}
+  body.is-admin .admin-only{display:inline-flex!important}
+  body.is-admin td.admin-only,body.is-admin th.admin-only{display:table-cell!important}
+  main{max-width:1500px;margin:14px auto;padding:0 14px 42px}
+  .banner{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:var(--radius);padding:9px 14px;font-size:.8rem;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+  .kpi{padding:12px 15px;border-top:3px solid var(--c,var(--blue))}
+  .kpi span,.kpi small{display:block;font-size:.73rem;color:var(--muted)}
+  .kpi span{font-weight:700}
+  .kpi b{display:block;font-size:1.55rem;line-height:1.3;color:var(--c,var(--text))}
+  .charts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+  .chart{padding:13px 15px;min-width:0}
+  .chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:28px}
+  h3{margin:0;font-size:.9rem}
+  .wrap{position:relative;height:235px}
+  input,select,textarea{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.8rem;background:#fff;max-width:100%}
+  .toolbar{padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.78rem}
+  th,td{border:1px solid #e2e8f0;padding:7px 8px;text-align:center;vertical-align:middle}
+  thead th{background:#f8fafc}
+  tbody tr:hover{background:#eff6ff}
+  tr.child{background:#f8fafc}
+  td.num{text-align:right;font-weight:700}
+  td.left{text-align:left}
+  .link{background:none;padding:0;border:0;color:var(--text);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
+  .sub{display:block;font-size:.67rem;color:var(--muted)}
+  .proc{display:inline-block;padding:2px 6px;border-radius:6px;white-space:nowrap}
+  .proc.done{background:#dcfce7;color:#166534}
+  .proc.today{background:#dbeafe;color:#1e40af;font-weight:700;outline:1px solid #60a5fa}
+  .proc.next{color:var(--muted);border:1px dashed #cbd5e1}
+  .status{display:inline-block;padding:3px 7px;border-radius:6px;font-weight:700;font-size:.72rem;white-space:nowrap}
+  .ONTIME{background:#dcfce7;color:#166534}
+  .DELAY,.OVERDUE{background:var(--red);color:#fff}
+  .SOON{background:#fef08a;color:#854d0e}
+  .OPEN,.NOPLAN{background:#e2e8f0;color:#475569}
+  .chip{min-width:34px;justify-content:center;border-radius:999px;padding:3px 9px;background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+  .chip.red{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+  .chip.blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+  .chip.purple{background:#f3e8ff;color:#6d28d9;border-color:#ddd6fe}
+  .chip.amber{background:#fef3c7;color:#b45309;border-color:#fde68a}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.72rem;color:var(--muted);padding:8px 12px}
+  #tooltip{display:none;position:fixed;z-index:300;max-width:320px;background:#0f172a;color:#f8fafc;padding:10px 12px;border-radius:9px;font-size:.75rem;line-height:1.5;white-space:pre-line;pointer-events:none;box-shadow:0 12px 28px rgba(15,23,42,.32)}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(820px,94vw);max-height:92vh;box-shadow:0 20px 40px rgba(0,0,0,.25);color:var(--text)}
+  dialog.narrow{width:min(440px,94vw)}
+  dialog::backdrop{background:rgba(15,23,42,.55)}
+  dialog h2{margin:0 0 12px;font-size:1.05rem}
+  dialog h4{margin:12px 0 6px;font-size:.84rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:.74rem;font-weight:600;color:#475569}
+  .field small{font-weight:400;color:#b45309}
+  .defect{display:grid;grid-template-columns:76px 1fr 165px 36px;gap:6px;margin-bottom:6px}
+  .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+  .error{color:var(--red);font-size:.78rem;margin-top:8px}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
+  @media(max-width:760px){
+    header{position:static;padding:10px 12px}
+    .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+    .filters>*{flex:1 1 140px}
+    #mainTable thead{display:none}
+    #mainTable,#mainTable tbody,#mainTable tr{display:block}
+    #mainTable tr{border-bottom:6px solid var(--bg);padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    #mainTable td{display:block;border:0;padding:0;text-align:left}
+    #mainTable td::before{content:attr(data-label);display:block;font-size:.66rem;color:var(--muted);font-weight:400}
+    #mainTable td.wide{grid-column:1/-1}
+    body:not(.is-admin) #mainTable td.admin-only{display:none!important}
+    body.is-admin #mainTable td.admin-only{display:block!important}
+    .defect{grid-template-columns:60px 1fr 36px}.defect select{grid-column:1/3;grid-row:2}
+  }
+  @media print{
+    @page{size:A4 landscape;margin:8mm}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    header{position:static}
+    header .actions,.toolbar,.banner,.admin-only,body.is-admin .admin-only,#tooltip{display:none!important}
+    main{margin:8px 0;padding:0}
+    .kpis{grid-template-columns:repeat(6,1fr)}
+    .charts{grid-template-columns:repeat(3,1fr)}
+    .wrap{height:180px}
+    table{font-size:8pt}th,td{padding:3px}
+    tr,.card.chart{break-inside:avoid}
+  }
+</style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <div class="brand-logo-box" id="brandLogoBox">
-      <img src="siix-logo.png" alt="SIIX Logo" onerror="this.style.display='none'; this.parentElement.classList.add('is-fallback');" />
-      <span class="brand-fallback" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 21h18M5 21V10l5 3V9l5 3V5h6v16"/>
-        </svg>
-      </span>
-    </div>
-    <div>
-      <h1>NPI Trial Production Dashboard</h1>
-      <p>Production Monitoring &amp; Status Report</p>
-    </div>
+    <div class="logo"><img src="siix-logo.png" alt="SIIX" onerror="this.replaceWith('SIIX')" /></div>
+    <div><h1>NPI Trial Production Dashboard</h1><p>Production Monitoring &amp; Status Report</p></div>
   </div>
-  <div class="header-actions">
-    <span class="sync-pill"><span class="dot-sync"></span><span id="syncStatus">Local / Belum Sync</span></span>
-    <span id="modeBadge" class="mode-pill">Read-Only Mode</span>
-    <button class="btn-outline" id="btnRefresh">Refresh</button>
-    <button class="btn-outline edit-only-flex" id="btnExport">Export JSON</button>
-    <label class="btn btn-outline edit-only-flex" id="btnImportLabel" style="margin:0;">
-      Import JSON
-      <input type="file" id="importFile" accept=".json" style="display:none;" />
-    </label>
-    <button class="btn-outline edit-only-flex" id="btnConfig">Config URL</button>
-    <button class="btn-primary" id="btnLoginToggle">Login Admin</button>
+  <div class="actions">
+    <span class="pill" id="sync"><i></i><span id="syncText">Memuat...</span></span>
+    <span class="pill" id="mode">Read-Only Mode</span>
+    <button id="btnRefresh">Refresh</button>
+    <button id="btnExcel">Export Excel</button>
+    <button id="btnPrint">Cetak / PDF</button>
+    <button class="admin-only" id="btnTrash">Riwayat Hapus</button>
+    <button class="admin-only" id="btnExport">Backup JSON</button>
+    <button class="admin-only" id="btnImport">Import JSON</button>
+    <input type="file" id="importFile" accept=".json" hidden />
+    <button id="btnConfig">Config URL</button>
+    <button class="primary" id="btnLogin">Login Admin</button>
   </div>
 </header>
 
 <main>
-  <!-- KPI Cards -->
-  <section class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-icon ic-blue">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kpi-label">Total Model</div>
-        <div class="kpi-value" id="kpiModels">0</div>
-        <div class="kpi-sub" id="kpiEvents">0 Event Trial</div>
-      </div>
-    </div>
+  <div class="banner" id="banner" hidden></div>
+  <section class="kpis" id="kpis"></section>
 
-    <div class="kpi-card">
-      <div class="kpi-icon ic-green">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kpi-label">Total Running Qty</div>
-        <div class="kpi-value" id="kpiRunning">0</div>
-        <div class="kpi-sub">Unit berjalan</div>
-      </div>
+  <section class="charts">
+    <div class="card chart">
+      <div class="chart-head"><h3>Perbandingan Model</h3></div>
+      <div class="wrap"><canvas id="cModel"></canvas></div>
     </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon ic-red">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kpi-label">Total NG (scrap)</div>
-        <div class="kpi-value" style="color:var(--scrap);" id="kpiNgScrap">0</div>
-        <div class="kpi-sub" id="kpiNgSub">Rework &amp; sample di tooltip</div>
-      </div>
+    <div class="card chart">
+      <div class="chart-head"><h3>Tren NG Rate per Event (scrap)</h3></div>
+      <div class="wrap"><canvas id="cTrend"></canvas></div>
     </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon ic-indigo">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
+    <div class="card chart">
+      <div class="chart-head">
+        <h3>Top 5 Jenis NG</h3>
+        <select id="ngCategory" aria-label="Kategori NG">
+          <option value="SCRAP">Scrap</option><option value="REWORK">Rework</option><option value="SAMPLE">Master sample</option>
+        </select>
       </div>
-      <div>
-        <div class="kpi-label">On Time Delivery</div>
-        <div class="kpi-value" style="color:var(--blue);" id="kpiOtd">0%</div>
-        <div class="kpi-sub" id="kpiOtdSub">0 / 0 event</div>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon ic-teal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kpi-label">Total Delivery Qty</div>
-        <div class="kpi-value" style="color:var(--success);" id="kpiDelivery">0</div>
-        <div class="kpi-sub">Unit terkirim</div>
-      </div>
+      <div class="wrap"><canvas id="cTop"></canvas></div>
     </div>
   </section>
 
-  <!-- Charts -->
-  <section class="charts-grid">
-    <div class="chart-card">
-      <div class="chart-head">
-        <h3 class="chart-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          Production Trend
-        </h3>
-        <div class="chart-legend">
-          <span><i class="lg-dot" style="background:#2563eb;"></i>Running Qty</span>
-          <span><i class="lg-dot" style="background:#dc2626;"></i>NG (scrap)</span>
-        </div>
-      </div>
-      <div class="chart-wrap"><canvas id="chartTrend"></canvas></div>
-    </div>
-
-    <div class="chart-card">
-      <div class="chart-head">
-        <h3 class="chart-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2">
-            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
-          </svg>
-          NG by Category
-        </h3>
-        <span class="chart-legend">Hover/tap untuk detail</span>
-      </div>
-      <div class="donut-layout">
-        <div class="donut-wrap">
-          <canvas id="chartDonut"></canvas>
-          <div class="donut-center">
-            <b id="donutTotal">0</b>
-            <span>NG (scrap)</span>
-          </div>
-        </div>
-        <div class="donut-legend" id="donutLegend"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Toolbar -->
-  <section class="toolbar">
+  <section class="card toolbar">
     <div class="filters">
-      <span class="filter-tag">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-        </svg>
-        Filter Data:
-      </span>
-      <select id="filterModel"><option value="ALL">All Model (6-Char)</option></select>
-      <select id="filterDelivery">
-        <option value="ALL">All Status Delivery</option>
+      <select id="filterModel" aria-label="Model"></select>
+      <select id="filterStatus" aria-label="Status delivery">
+        <option value="ALL">Semua Status Delivery</option>
         <option value="ONTIME">On Time / Early</option>
         <option value="DELAY">Delay</option>
+        <option value="OVERDUE">Overdue</option>
+        <option value="SOON">Jatuh tempo ≤ 3 hari</option>
+        <option value="OPEN">Belum jatuh tempo</option>
+        <option value="NOPLAN">Tanpa plan</option>
       </select>
-      <input type="text" id="searchInput" placeholder="Cari model, event, NG, WIP, delay..." />
-      <button type="button" class="btn-light btn-sm" id="btnToggleAllGroups">Tampilkan Event Sebelumnya</button>
+      <input id="search" placeholder="Cari model, event, NG, WIP..." />
+      <button class="sm" id="btnToggle">Tampilkan Event Sebelumnya</button>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span class="toolbar-note">Klik segitiga untuk melihat event sebelumnya</span>
-      <span class="edit-only-flex">
-        <button class="btn-success btn-sm" id="btnAddEvent">+ Tambah Trial Event</button>
-      </span>
-    </div>
+    <button class="success sm admin-only" id="btnAdd">+ Tambah Trial Event</button>
   </section>
 
-  <!-- Main Table -->
-  <section class="table-card">
+  <section class="card">
     <div class="table-scroll">
-      <table>
+      <table id="mainTable">
         <thead>
           <tr>
-            <th rowspan="2" style="width:76px;">#</th>
-            <th rowspan="2">Model</th>
-            <th rowspan="2">Event</th>
-            <th rowspan="2">Running Qty</th>
-            <th colspan="6">Process</th>
-            <th rowspan="2">Catatan NG<br><small style="font-weight:400;">Scrap / Hover-Tap</small></th>
-            <th rowspan="2">WIP / FG<br><small style="font-weight:400;">Auto / Tap</small></th>
-            <th colspan="3">Delivery</th>
-            <th rowspan="2">Reason Delay<br><small style="font-weight:400;">Hover / Tap</small></th>
-            <th rowspan="2" class="edit-only">Aksi</th>
+            <th rowspan="2">#</th><th rowspan="2">Model</th><th rowspan="2">Event</th><th rowspan="2">Running Qty</th>
+            <th colspan="6">Process (berdasarkan jadwal)</th>
+            <th rowspan="2">NG Scrap</th><th rowspan="2">WIP / FG</th>
+            <th colspan="3">Delivery</th><th rowspan="2">Status</th><th rowspan="2" class="admin-only">Aksi</th>
           </tr>
-          <tr>
-            <th>Laser</th>
-            <th>SMT</th>
-            <th>Router+ICT</th>
-            <th>Coating</th>
-            <th>RW+FCT+LED+FVI</th>
-            <th>OQC</th>
-            <th>Plan</th>
-            <th>Actual</th>
-            <th>Qty</th>
-          </tr>
+          <tr><th>Laser</th><th>SMT</th><th>Router+ICT</th><th>Coating</th><th>RW+FCT+LED+FVI</th><th>OQC</th><th>Plan</th><th>Actual</th><th>Qty</th></tr>
         </thead>
-        <tbody id="tableBody"></tbody>
+        <tbody id="rows"></tbody>
       </table>
+    </div>
+    <div class="legend">
+      <span><span class="proc done">Sudah lewat</span></span>
+      <span><span class="proc today">Hari ini</span></span>
+      <span><span class="proc next">Akan datang</span></span>
+      <span>Klik nama model untuk melihat riwayat. Arahkan atau tap angka NG / WIP untuk rincian.</span>
     </div>
   </section>
 </main>
 
-<!-- Floating Tooltip -->
-<div id="infoTooltip" class="info-tooltip" role="tooltip"></div>
+<div id="tooltip" role="tooltip"></div>
 
-<!-- Login Modal -->
-<div class="modal-backdrop" id="loginModal">
-  <div class="modal" style="max-width:360px;">
+<dialog id="dLogin" class="narrow">
+  <form id="loginForm">
     <h2>Login Mode Edit (Admin)</h2>
-    <div class="form-group">
-      <label>Password Admin</label>
-      <input type="password" id="adminPassword" placeholder="Masukkan password..." />
-    </div>
-    <div class="modal-footer">
-      <button class="btn-light" onclick="closeModal('loginModal')">Batal</button>
-      <button class="btn-primary" id="btnSubmitLogin">Masuk</button>
-    </div>
-  </div>
-</div>
+    <label class="field">Password Admin<input type="password" id="password" required autocomplete="current-password" /></label>
+    <div class="error" id="loginError"></div>
+    <div class="foot"><button type="button" data-close>Batal</button><button class="primary" id="btnSubmitLogin">Masuk</button></div>
+  </form>
+</dialog>
 
-<!-- Config URL Modal -->
-<div class="modal-backdrop" id="configModal">
-  <div class="modal" style="max-width:480px;">
-    <h2>Konfigurasi Google Apps Script URL</h2>
-    <div class="form-group">
-      <label>Web App URL (HTTPS, berakhiran /exec)</label>
-      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div class="modal-footer">
-      <button class="btn-light" onclick="closeModal('configModal')">Batal</button>
-      <button class="btn-primary" id="btnSaveConfig">Simpan &amp; Sync</button>
-    </div>
-  </div>
-</div>
+<dialog id="dConfig" class="narrow">
+  <form id="configForm">
+    <h2>Google Apps Script URL</h2>
+    <label class="field">Web App URL (berakhiran /exec)<input type="url" id="urlInput" placeholder="Kosongkan untuk URL bawaan" /></label>
+    <div class="foot"><button type="button" data-close>Batal</button><button class="primary">Simpan &amp; Muat</button></div>
+  </form>
+</dialog>
 
-<!-- Add / Edit Event Modal -->
-<div class="modal-backdrop" id="eventModal">
-  <div class="modal">
-    <h2 id="eventModalTitle">Tambah Trial Event</h2>
-    <input type="hidden" id="editIndex" value="-1" />
-    <div class="form-grid">
-      <div class="form-group"><label>Model *</label><input id="fModel" placeholder="75X358-7012" /></div>
-      <div class="form-group"><label>Event *</label><input id="fEvent" placeholder="T1 / T2 / PP" /></div>
-      <div class="form-group"><label>Running Qty (pcs)</label><input id="fRunQty" type="number" min="0" /></div>
+<dialog id="dEvent">
+  <form id="eventForm">
+    <h2 id="eventTitle"></h2>
+    <div class="grid">
+      <label class="field">Model *<input id="fModel" required placeholder="75X358-7012" /></label>
+      <label class="field">Event *<input id="fEvent" required placeholder="T1 / T2 / PP" /></label>
+      <label class="field">Running Qty (pcs)<input id="fRun" type="number" min="0" /></label>
     </div>
-
-    <h4 style="margin:10px 0 6px; font-size:0.84rem;">Jadwal Process</h4>
-    <div class="form-grid">
-      <div class="form-group"><label>Laser</label><input id="fLaser" placeholder="03-Aug-26" /></div>
-      <div class="form-group"><label>SMT</label><input id="fSmt" placeholder="04-Aug-26" /></div>
-      <div class="form-group"><label>Router+ICT</label><input id="fRouter" placeholder="06-Aug-26" /></div>
-      <div class="form-group"><label>Coating</label><input id="fCoating" placeholder="07-Aug-26" /></div>
-      <div class="form-group"><label>RW+FCT+LED+FVI</label><input id="fRw" placeholder="10-Aug-26" /></div>
-      <div class="form-group"><label>OQC</label><input id="fOqc" placeholder="13-Aug-26" /></div>
+    <h4>Jadwal Process</h4>
+    <div class="grid" id="procFields"></div>
+    <div class="row" style="justify-content:space-between"><h4>Daftar Catatan NG</h4><button type="button" class="sm" id="btnAddDefect">+ Baris NG</button></div>
+    <div id="defects"></div>
+    <h4>Delivery</h4>
+    <div class="grid">
+      <label class="field">Plan<input id="fPlan" type="date" /></label>
+      <label class="field">Actual<input id="fActual" type="date" /></label>
+      <label class="field">Qty (pcs)<input id="fDelQty" type="number" min="0" /></label>
     </div>
-
-    <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 6px;">
-      <h4 style="margin:0; font-size:0.84rem; color:#b91c1c;">Daftar Catatan NG</h4>
-      <button type="button" class="btn-light btn-sm" id="btnAddDefectRow">+ Baris NG</button>
-    </div>
-    <div id="defectContainer"></div>
-
-    <div class="form-grid" style="margin-top:12px;">
-      <div class="form-group"><label>Delivery Plan</label><input id="fDelPlan" type="date" /></div>
-      <div class="form-group"><label>Delivery Actual</label><input id="fDelActual" type="date" /></div>
-      <div class="form-group"><label>Delivery Qty (pcs)</label><input id="fDelQty" type="number" min="0" /></div>
-    </div>
-
-    <div class="form-grid">
-      <div class="form-group">
-        <label class="check-row">
-          <input type="checkbox" id="fWipManualEnabled" />
-          <span>Override WIP Manual (pcs)</span>
-        </label>
-        <input type="number" id="fWipManualQty" placeholder="Otomatis dari rumus" disabled />
-        <textarea id="fWip" rows="2" style="margin-top:4px;" placeholder="Catatan WIP / sample (tampil di tooltip)"></textarea>
+    <h4>WIP &amp; Catatan</h4>
+    <div class="grid">
+      <div class="field">
+        <label><input type="checkbox" id="fManual" /> Override WIP manual (pcs)</label>
+        <input type="number" id="fManualQty" disabled />
+        <textarea id="fWip" rows="2" placeholder="Catatan WIP / sample"></textarea>
       </div>
-      <div class="form-group">
-        <label>Reason Delay (tampil di tooltip)</label>
-        <textarea id="fReason" rows="4" placeholder="Contoh: Cust. Approved delivery 15 nov"></textarea>
-      </div>
+      <label class="field">Reason Delay<textarea id="fReason" rows="4"></textarea></label>
     </div>
+    <div class="error" id="eventError"></div>
+    <div class="foot"><button type="button" data-close>Batal</button><button class="primary" id="btnSave">Simpan</button></div>
+  </form>
+</dialog>
 
-    <div class="modal-footer">
-      <button class="btn-light" onclick="closeModal('eventModal')">Batal</button>
-      <button class="btn-primary" id="btnSaveEvent">Simpan &amp; Sync</button>
-    </div>
-  </div>
-</div>
+<dialog id="dHistory">
+  <h2 id="historyTitle"></h2>
+  <div class="wrap" style="height:200px"><canvas id="cHistory"></canvas></div>
+  <div class="table-scroll"><table><thead><tr><th>Model</th><th>Event</th><th>Run</th><th>NG Scrap</th><th>NG Rate</th><th>Delivery</th><th>WIP</th><th>Status</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+  <div class="foot"><button type="button" data-close>Tutup</button></div>
+</dialog>
+
+<dialog id="dTrash">
+  <h2>Riwayat Hapus</h2>
+  <div id="trashList"></div>
+  <div class="foot"><button type="button" data-close>Tutup</button></div>
+</dialog>
 
 <script>
-  const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOxY_V-jnjUg41	SYjUphtydk7qBAJ-OIswgNXEZoOli5OlJN5Xu8g/exec";
-  const STORAGE_KEY = "npi_trial_dashboard_data_v2";
-  const URL_KEY = "npi_trial_script_url_v1";
+const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbxwmFK_J4DO6OpcIdOxY_V-jnjUg41SYjUphtydk7qBAJ-OIswgNXEZoOli5OlJN5Xu8g/exec";
+const URL_KEY = "npi_trial_script_url_v1";
+const CACHE_KEY = "npi_trial_cache_v3";
+const XLSX_SRC = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+const CAT = { SCRAP: "NG (scrap)", REWORK: "NG rework", SAMPLE: "NG (master sample)" };
+const PROC = [["laser","Laser"],["smt","SMT"],["router","Router+ICT"],["coating","Coating"],["rw","RW+FCT+LED+FVI"],["oqc","OQC"]];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const STATUS = { ONTIME:"On Time", DELAY:"Delay", OVERDUE:"Overdue", SOON:"Segera jatuh tempo", OPEN:"Open", NOPLAN:"Tanpa plan" };
+const COLORS = ["#2563eb","#f59e0b","#7c3aed","#0d9488","#dc2626","#64748b"];
 
-  const NG_CATEGORIES = {
-    SCRAP: "NG (scrap)",
-    REWORK: "NG rework",
-    SAMPLE: "NG (master sample)"
-  };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const num = v => Number(v) || 0;
 
-  const defaultData = [
-    {
-      id: "75X358-7012_T1", model: "75X358-7012", event: "T1", runningQty: 40,
-      process: { laser: "03-Aug-26", smt: "04-Aug-26", router: "06-Aug-26", coating: "07-Aug-26", rw: "10-Aug-26", oqc: "13-Aug-26" },
-      defects: [{ qty: 6, type: "Floating", category: "NG (scrap)" }, { qty: 1, type: "Missing", category: "NG (scrap)" }, { qty: 1, type: "DW", category: "NG (scrap)" }],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-08-19", actual: "2026-08-18", qty: 22 }, reasonDelay: ""
-    },
-    {
-      id: "75X358-7012_T2", model: "75X358-7012", event: "T2", runningQty: 125,
-      process: { laser: "28-Aug-26", smt: "28-Aug-26", router: "01-Sep-26", coating: "02-Sep-26", rw: "03-Sep-26", oqc: "07-Sep-26" },
-      defects: [{ qty: 1, type: "MA LED24", category: "NG (scrap)" }, { qty: 1, type: "MS LED23", category: "NG (scrap)" }, { qty: 2, type: "FL CN", category: "NG (scrap)" }],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-09-16", actual: "2026-09-09", qty: 113 }, reasonDelay: ""
-    },
-    {
-      id: "75X358-7012_T3", model: "75X358-7012", event: "T3", runningQty: 50,
-      process: { laser: "29-Sep-26", smt: "01-Oct-26", router: "02-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "07-Nov-26" },
-      defects: [{ qty: 1, type: "FL IC", category: "NG (scrap)" }],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 45 }, reasonDelay: ""
-    },
-    {
-      id: "75X358-7013_T4", model: "75X358-7013", event: "T4", runningQty: 70,
-      process: { laser: "04-Nov-26", smt: "05-Nov-26", router: "06-Nov-26", coating: "06-Nov-26", rw: "09-Nov-26", oqc: "10-Nov-26" },
-      defects: [{ qty: 2, type: "SL LED", category: "NG (scrap)" }, { qty: 3, type: "LS Resistor", category: "NG (scrap)" }],
-      wip: "Sisa 10 (6 untuk sample pe + 4 combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-11-13", actual: "2026-11-15", qty: 40 }, reasonDelay: "Cust. Approved delivery 15 nov"
-    },
-    {
-      id: "75X358-7013_T5", model: "75X358-7013", event: "T5", runningQty: 70,
-      process: { laser: "07-Dec-26", smt: "07-Dec-26", router: "08-Dec-26", coating: "09-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
-      defects: [{ qty: 1, type: "FL CN", category: "NG (scrap)" }],
-      wip: "Sisa 13 pcs", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-12-18", actual: "2026-12-16", qty: 60 }, reasonDelay: ""
-    },
-    {
-      id: "75X276-7011_T1", model: "75X276-7011", event: "T1", runningQty: 72,
-      process: { laser: "07-Aug-26", smt: "10-Aug-26", router: "11-Aug-26", coating: "12-Aug-26", rw: "13-Aug-26", oqc: "14-Aug-26" },
-      defects: [
-        { qty: 72, type: "LED dirty", category: "NG rework" },
-        { qty: 1, type: "NG MA & Extra Componet TR", category: "NG (scrap)" },
-        { qty: 1, type: "Missing TR14 & TR12", category: "NG (scrap)" },
-        { qty: 1, type: "Solder Short IC2", category: "NG (scrap)" }
-      ],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-08-21", actual: "2026-08-19", qty: 25 }, reasonDelay: ""
-    },
-    {
-      id: "75X276-7011_T2", model: "75X276-7011", event: "T2", runningQty: 84,
-      process: { laser: "01-Sep-26", smt: "02-Sep-26", router: "03-Sep-26", coating: "07-Sep-26", rw: "08-Sep-26", oqc: "10-Sep-26" },
-      defects: [], wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-09-16", actual: "2026-09-14", qty: 63 }, reasonDelay: ""
-    },
-    {
-      id: "75X276-7011_T3", model: "75X276-7011", event: "T3", runningQty: 36,
-      process: { laser: "02-Oct-26", smt: "02-Oct-26", router: "05-Oct-26", coating: "06-Oct-26", rw: "07-Oct-26", oqc: "08-Oct-26" },
-      defects: [{ qty: 1, type: "1pcs LED Dirty (scrap)", category: "NG (scrap)" }],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-10-14", actual: "2026-10-09", qty: 33 }, reasonDelay: ""
-    },
-    {
-      id: "75X276-7012_T4", model: "75X276-7012", event: "T4", runningQty: 60,
-      process: { laser: "03-Nov-26", smt: "03-Nov-26", router: "04-Nov-26", coating: "05-Nov-26", rw: "06-Nov-26", oqc: "09-Nov-26" },
-      defects: [{ qty: 1, type: "MA C102", category: "NG (scrap)" }, { qty: 1, type: "DW CN1", category: "NG (scrap)" }],
-      wip: "Sisa 4 (combine untuk event T5)", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "", actual: "2026-11-12", qty: 30 }, reasonDelay: "Cust. Approved delivery 12 nov"
-    },
-    {
-      id: "75X276-7012_T5", model: "75X276-7012", event: "T5", runningQty: 36,
-      process: { laser: "26-Nov-26", smt: "26-Nov-26", router: "27-Nov-26", coating: "27-Nov-26", rw: "30-Nov-26", oqc: "01-Dec-26" },
-      defects: [{ qty: 12, type: "Sample AOI", category: "NG (master sample)" }, { qty: 12, type: "FL CN", category: "NG (scrap)" }],
-      wip: "1 lotout OQC led broken dari losepack T4, tidak ada sisa", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-12-02", actual: "2026-12-02", qty: 15 }, reasonDelay: ""
-    },
-    {
-      id: "75X276-7012_T6", model: "75X276-7012", event: "T6", runningQty: 84,
-      process: { laser: "10-Dec-26", smt: "10-Dec-26", router: "14-Dec-26", coating: "14-Dec-26", rw: "14-Dec-26", oqc: "15-Dec-26" },
-      defects: [], wip: "Sisa 23 losepack (1 pcs untuk sample aji costing)", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-12-22", actual: "2026-12-18", qty: 60 }, reasonDelay: ""
-    },
-    {
-      id: "75X530-7010_T1", model: "75X530-7010", event: "T1", runningQty: 44,
-      process: { laser: "22-Sep-26", smt: "23-Sep-26", router: "25-Sep-26", coating: "29-Sep-26", rw: "02-Oct-26", oqc: "07-Oct-26" },
-      defects: [{ qty: 1, type: "1pcs Laser Barcode", category: "NG (scrap)" }],
-      wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-10-09", actual: "2026-10-09", qty: 29 }, reasonDelay: ""
-    },
-    {
-      id: "75X530-7010_T1_add", model: "75X530-7010", event: "T1 add", runningQty: 28,
-      process: { laser: "12-Oct-26", smt: "13-Oct-26", router: "14-Oct-26", coating: "15-Oct-26", rw: "16-Oct-26", oqc: "20-Oct-26" },
-      defects: [{ qty: 1, type: "DP Resistor", category: "NG (scrap)" }, { qty: 1, type: "WP IC", category: "NG (scrap)" }, { qty: 1, type: "MS Transistor", category: "NG (scrap)" }],
-      wip: "sisa 3 lose pack", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-10-28", actual: "2026-10-27", qty: 21 }, reasonDelay: ""
-    },
-    {
-      id: "75X530-7010_T2", model: "75X530-7010", event: "T2", runningQty: 24,
-      process: { laser: "17-Nov-26", smt: "17-Nov-26", router: "19-Nov-26", coating: "19-Nov-26", rw: "23-Nov-26", oqc: "24-Nov-26" },
-      defects: [], wip: "sisa 7 losepack (kirim partial 7 pcs untuk T3 tgl 2 Des)", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-11-27", actual: "2026-11-27", qty: 20 }, reasonDelay: ""
-    },
-    {
-      id: "75X530-7010_T3", model: "75X530-7010", event: "T3", runningQty: 20,
-      process: { laser: "03-Dec-26", smt: "04-Dec-26", router: "07-Dec-26", coating: "08-Dec-26", rw: "09-Dec-26", oqc: "10-Dec-26" },
-      defects: [{ qty: 1, type: "LS C26", category: "NG (scrap)" }],
-      wip: "Sisa 6 pcs (kirim partial 6 pcs untuk T4 tgl 16 Des)", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-12-14", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
-    },
-    {
-      id: "75X530-7010_T4", model: "75X530-7010", event: "T4", runningQty: 48,
-      process: { laser: "18-Dec-26", smt: "18-Dec-26", router: "21-Dec-26", coating: "21-Dec-26", rw: "22-Dec-26", oqc: "23-Dec-26" },
-      defects: [], wip: "", wipManualEnabled: false, wipManualQty: null,
-      delivery: { plan: "2026-12-29", actual: "2026-12-14", qty: 20 }, reasonDelay: ""
-    }
-  ];
+let data = [];
+let online = false;      // true hanya jika data cloud terbaru berhasil dimuat
+let password = "";       // hanya di memori
+let editing = null;
+let filtered = [];
+let wip = new Map();
+const expanded = new Set();
+const charts = {};
 
-  let data = safeLoadLocal();
-  let isAdmin = false;
-  let sessionPass = "";
-  let chartTrendInstance = null;
-  let chartDonutInstance = null;
-  const expandedFamilies = new Set();
+/* ---------- Perhitungan ---------- */
+const family = m => String(m || "").trim().slice(0, 6).toUpperCase();
+function category(c) {
+  const s = String(c || "").toLowerCase();
+  if (s.includes("rework") || s.includes("dikirim")) return "REWORK";
+  if (s.includes("sample") || s.includes("master")) return "SAMPLE";
+  return "SCRAP";
+}
+const defectsOf = it => Array.isArray(it.defects) ? it.defects : [];
+const ngQty = (it, cat = "SCRAP") => defectsOf(it).filter(d => category(d.category) === cat).reduce((a, d) => a + num(d.qty), 0);
+function eventOrder(name) {
+  const m = /^T?\s*(\d+)(.*)$/i.exec(String(name || "").trim());
+  return m ? num(m[1]) * 10 + (/add/i.test(m[2]) ? 1 : 0) : 9999;
+}
+const byEvent = (a, b) => eventOrder(a.event) - eventOrder(b.event);
 
-  const btnExportEl = document.getElementById("btnExport");
-  const importFileInput = document.getElementById("importFile");
-  const btnImportLabelEl = document.getElementById("btnImportLabel");
-  const btnConfigEl = document.getElementById("btnConfig");
-
-  function syncAdminUiState() {
-    document.body.classList.toggle("is-admin", isAdmin);
-    btnExportEl.disabled = !isAdmin;
-    importFileInput.disabled = !isAdmin;
-    btnImportLabelEl.classList.toggle("is-disabled", !isAdmin);
-    btnConfigEl.disabled = !isAdmin;
-    document.getElementById("modeBadge").textContent = isAdmin ? "Admin / Edit Mode" : "Read-Only Mode";
-    document.getElementById("modeBadge").classList.toggle("is-edit", isAdmin);
-    document.getElementById("btnLoginToggle").textContent = isAdmin ? "Logout" : "Login Admin";
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  }
-
-  function normalizeCategory(cat) {
-    const s = String(cat || "").toLowerCase();
-    if (s.includes("rework") || s.includes("dikirim")) return NG_CATEGORIES.REWORK;
-    if (s.includes("sample") || s.includes("master")) return NG_CATEGORIES.SAMPLE;
-    return NG_CATEGORIES.SCRAP;
-  }
-
-  function getModelFamily(modelName) {
-    return String(modelName || "").trim().slice(0, 6).toUpperCase();
-  }
-
-  function getNgBreakdown(item) {
-    let scrap = 0, rework = 0, sample = 0;
-    (item.defects || []).forEach(d => {
-      const q = Number(d.qty || 0);
-      const c = normalizeCategory(d.category);
-      if (c === NG_CATEGORIES.REWORK) rework += q;
-      else if (c === NG_CATEGORIES.SAMPLE) sample += q;
-      else scrap += q;
+function computeWip(items) {
+  const map = new Map(), groups = groupBy(items);
+  groups.forEach(list => {
+    let prev = 0;
+    [...list].sort(byEvent).forEach(it => {
+      const run = num(it.runningQty), del = num(it.delivery?.qty), scrap = ngQty(it);
+      const calc = prev + run - del - scrap;
+      const manual = Boolean(it.wipManualEnabled) && it.wipManualQty !== null && it.wipManualQty !== "" && !isNaN(it.wipManualQty);
+      const value = manual ? Number(it.wipManualQty) : calc;
+      map.set(it, { value, calc, prev, run, del, scrap, manual });
+      prev = value;
     });
-    return { scrap, rework, sample };
-  }
-
-  function eventOrderScore(eventName) {
-    const s = String(eventName || "").trim().toUpperCase();
-    const m = /^T?(\d+)(.*)$/.exec(s);
-    if (!m) return 9999;
-    return Number(m[1]) * 10 + (m[2].includes("ADD") ? 1 : 0);
-  }
-
-  function computeWipMap(items) {
-    const grouped = new Map();
-    items.forEach((item, idx) => {
-      const fam = getModelFamily(item.model);
-      if (!grouped.has(fam)) grouped.set(fam, []);
-      grouped.get(fam).push({ item, idx });
-    });
-
-    const map = new Map();
-    grouped.forEach((entries) => {
-      entries.sort((a, b) => eventOrderScore(a.item.event) - eventOrderScore(b.item.event));
-      let prevWip = 0;
-      entries.forEach(({ item, idx }) => {
-        const runQty = Number(item.runningQty || 0);
-        const delQty = Number((item.delivery && item.delivery.qty) || 0);
-        const { scrap } = getNgBreakdown(item);
-        const prevWipUsed = prevWip;
-        const calcWip = prevWipUsed + runQty - delQty - scrap;
-        const isManual = Boolean(item.wipManualEnabled) && item.wipManualQty !== null && item.wipManualQty !== "" && !Number.isNaN(Number(item.wipManualQty));
-        const finalWip = isManual ? Number(item.wipManualQty) : calcWip;
-        map.set(idx, { finalWip, calcWip, prevWipUsed, runQty, delQty, scrap, isManual });
-        prevWip = finalWip;
-      });
-    });
-    return map;
-  }
-
-  function getScriptUrl() {
-    try { return (localStorage.getItem(URL_KEY) || DEFAULT_SCRIPT_URL || "").trim(); }
-    catch { return DEFAULT_SCRIPT_URL; }
-  }
-
-  function safeLoadLocal() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-      }
-    } catch {}
-    return defaultData.slice();
-  }
-
-  function safeSaveLocal() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
-  }
-
-  function setSyncStatus(text) {
-    document.getElementById("syncStatus").textContent = text;
-  }
-
-  function parseISODate(d) {
-    if (!d || typeof d !== "string") return null;
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
-    if (!m) return null;
-    return { y: Number(m[1]), mo: Number(m[2]), day: Number(m[3]), key: d.trim() };
-  }
-
-  function formatDate(d) {
-    if (!d) return "-";
-    const p = parseISODate(d);
-    if (!p) return d;
-    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return `${String(p.day).padStart(2, "0")} ${months[p.mo - 1] || p.mo} ${p.y}`;
-  }
-
-  function getDeliveryStatus(item) {
-    const plan = parseISODate(item.delivery && item.delivery.plan);
-    const actual = parseISODate(item.delivery && item.delivery.actual);
-    if (!plan || !actual) return "OPEN";
-    return actual.key > plan.key ? "DELAY" : "ONTIME";
-  }
-
-  function renderNgCell(defects) {
-    const list = Array.isArray(defects) ? defects.filter(d => Number(d.qty || 0) > 0 || d.type) : [];
-    if (!list.length) return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
-
-    let scrapQty = 0, reworkQty = 0, sampleQty = 0;
-    const rows = list.map(d => {
-      const q = Number(d.qty || 0);
-      const cat = normalizeCategory(d.category);
-      let tagCls = "tip-scrap", qtyCls = "tip-scrap";
-      if (cat === NG_CATEGORIES.REWORK) { reworkQty += q; tagCls = "tip-rework"; qtyCls = "tip-rework"; }
-      else if (cat === NG_CATEGORIES.SAMPLE) { sampleQty += q; tagCls = "tip-sample"; qtyCls = "tip-sample"; }
-      else { scrapQty += q; }
-      return `<div class="tip-row"><span>${escapeHtml(d.type || "-")} <small class="${tagCls}">(${escapeHtml(cat)})</small></span><b class="${qtyCls}">${q}</b></div>`;
-    }).join("");
-
-    const tipHtml = `
-      <div class="tip-title">Rincian Catatan NG</div>
-      ${rows}
-      <div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;font-size:0.7rem;">
-        <span class="tip-scrap">Scrap: ${scrapQty}</span> ·
-        <span class="tip-rework">Rework: ${reworkQty}</span> ·
-        <span class="tip-sample">Sample: ${sampleQty}</span>
-      </div>
-    `;
-    const cls = scrapQty > 0 ? "ng-chip scrap-on" : "ng-chip scrap-zero";
-    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${scrapQty}</button></td>`;
-  }
-
-  function renderWipCell(item, calc) {
-    const note = String(item.wip || "").trim();
-    const val = calc ? calc.finalWip : 0;
-    const cls = calc?.isManual ? "wip-chip manual" : val < 0 ? "wip-chip minus" : val === 0 ? "wip-chip zero" : "wip-chip";
-    const formula = calc
-      ? `${calc.isManual ? "Override Manual" : "Auto"}: ${calc.prevWipUsed} + ${calc.runQty} - ${calc.delQty} - ${calc.scrap} (Scrap) = ${calc.calcWip}`
-      : "";
-    const tipHtml = `
-      <div class="tip-title">WIP / FG (${calc?.isManual ? "Manual" : "Auto"})</div>
-      <div><b>${val} pcs</b></div>
-      <div style="color:#cbd5e1;margin-top:3px;">${escapeHtml(formula)}</div>
-      ${note ? `<div style="margin-top:5px;border-top:1px solid #334155;padding-top:4px;">${escapeHtml(note)}</div>` : ""}
-    `;
-    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${val}</button></td>`;
-  }
-
-  function renderDelayCell(item, delStatus) {
-    const reason = String(item.reasonDelay || "").trim();
-    if (!reason && delStatus !== "DELAY") return `<td class="chip-cell"><span class="chip-btn chip-empty">-</span></td>`;
-    const label = delStatus === "DELAY" ? "Delay" : "Note";
-    const cls = delStatus === "DELAY" ? "delay-chip" : "delay-chip note-only";
-    const tipHtml = `<div class="tip-title">Reason Delay</div><div>${escapeHtml(reason || "Terlambat dari jadwal plan")}</div>`;
-    return `<td class="chip-cell"><button type="button" class="chip-btn ${cls}" data-tip-html="${escapeHtml(tipHtml)}">${label}</button></td>`;
-  }
-
-  async function pullFromCloud() {
-    const url = getScriptUrl();
-    if (!url) { setSyncStatus("Local Mode"); render(); return; }
-    setSyncStatus("Syncing...");
-    try {
-      const res = await fetch(`${url}?action=list&_=${Date.now()}`, { cache: "no-store" });
-      const json = await res.json();
-      if (json && json.ok && Array.isArray(json.data) && json.data.length) {
-        data = json.data; safeSaveLocal(); setSyncStatus("Cloud Synced");
-      } else setSyncStatus("Cloud Kosong");
-    } catch { setSyncStatus("Offline"); }
-    render();
-  }
-
-  async function pushToCloud() {
-    safeSaveLocal();
-    const url = getScriptUrl();
-    if (!url) { setSyncStatus("Local Only"); return true; }
-    setSyncStatus("Saving...");
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "saveAll", password: sessionPass, data })
-      });
-      const json = await res.json();
-      if (!json.ok) { alert("Gagal sync: " + (json.error || "")); setSyncStatus("Sync Error"); return false; }
-      setSyncStatus("Cloud Synced"); return true;
-    } catch { alert("Gagal terhubung ke Apps Script."); setSyncStatus("Offline"); return false; }
-  }
-
-  function populateModelFilter() {
-    const sel = document.getElementById("filterModel");
-    const cur = sel.value;
-    const families = [...new Set(data.map(d => getModelFamily(d.model)).filter(Boolean))].sort();
-    sel.innerHTML = '<option value="ALL">All Model (6-Char)</option>' +
-      families.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
-    if (families.includes(cur)) sel.value = cur;
-  }
-
-  function getFilteredData() {
-    const fam = document.getElementById("filterModel").value;
-    const del = document.getElementById("filterDelivery").value;
-    const q = document.getElementById("searchInput").value.toLowerCase();
-    return data.map((item, idx) => ({ item, idx })).filter(({ item }) => {
-      if (fam !== "ALL" && getModelFamily(item.model) !== fam) return false;
-      if (del !== "ALL" && getDeliveryStatus(item) !== del) return false;
-      if (q) {
-        const hay = [
-          item.model, getModelFamily(item.model), item.event, item.wip, item.reasonDelay,
-          ...(item.defects || []).map(d => `${d.type} ${d.category}`)
-        ].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }
-
-  function toggleFamilyGroup(fam) {
-    if (expandedFamilies.has(fam)) expandedFamilies.delete(fam);
-    else expandedFamilies.add(fam);
-    render();
-  }
-
-  function render() {
-    hideInfoTooltip(true);
-    populateModelFilter();
-    const wipMap = computeWipMap(data);
-    const filtered = getFilteredData();
-
-    let totalRun = 0, totalDel = 0, totalScrap = 0, totalRework = 0, totalSample = 0, otdDone = 0, otdOnTime = 0;
-    filtered.forEach(({ item }) => {
-      totalRun += Number(item.runningQty || 0);
-      totalDel += Number((item.delivery && item.delivery.qty) || 0);
-      const b = getNgBreakdown(item);
-      totalScrap += b.scrap; totalRework += b.rework; totalSample += b.sample;
-      const st = getDeliveryStatus(item);
-      if (st === "ONTIME") { otdDone++; otdOnTime++; }
-      else if (st === "DELAY") otdDone++;
-    });
-
-    const families = [...new Set(filtered.map(x => getModelFamily(x.item.model)).filter(Boolean))].sort();
-    document.getElementById("kpiModels").textContent = families.length;
-    document.getElementById("kpiEvents").textContent = `${filtered.length} Event Trial`;
-    document.getElementById("kpiRunning").textContent = totalRun.toLocaleString();
-    document.getElementById("kpiDelivery").textContent = totalDel.toLocaleString();
-    document.getElementById("kpiNgScrap").textContent = totalScrap.toLocaleString();
-    document.getElementById("kpiNgSub").textContent = `Rework ${totalRework} · Sample ${totalSample} (hover/tap)`;
-    document.getElementById("kpiOtd").textContent = otdDone ? `${Math.round((otdOnTime / otdDone) * 100)}%` : "0%";
-    document.getElementById("kpiOtdSub").textContent = `${otdOnTime} / ${otdDone} event`;
-
-    const allExpanded = families.length > 0 && families.every(f => expandedFamilies.has(f));
-    document.getElementById("btnToggleAllGroups").textContent = allExpanded ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
-
-    const groups = new Map();
-    filtered.forEach(entry => {
-      const fam = getModelFamily(entry.item.model) || "UNKNOWN";
-      if (!groups.has(fam)) groups.set(fam, []);
-      groups.get(fam).push(entry);
-    });
-
-    const rowsHtml = [];
-    let groupNo = 0;
-
-    [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([fam, entries]) => {
-      entries.sort((a, b) => eventOrderScore(b.item.event) - eventOrderScore(a.item.event));
-      groupNo += 1;
-      const isExpanded = expandedFamilies.has(fam);
-      const olderCount = entries.length - 1;
-
-      entries.forEach(({ item, idx }, pos) => {
-        const isLatest = pos === 0;
-        if (!isLatest && !isExpanded) return;
-
-        const st = getDeliveryStatus(item);
-        const actClass = st === "DELAY" ? "bg-delay" : st === "ONTIME" ? "bg-ontime" : "bg-open";
-        const p = item.process || {};
-        const del = item.delivery || {};
-
-        const noCell = isLatest
-          ? `<td class="text-center" style="white-space:nowrap;">
-               <button type="button" class="tree-toggle" onclick="toggleFamilyGroup('${escapeHtml(fam)}')">
-                 <span>${olderCount > 0 ? (isExpanded ? "▾" : "▸") : "•"}</span>
-                 <span>${groupNo}</span>
-                 ${olderCount > 0 ? `<span class="tree-count">-${olderCount}</span>` : ""}
-               </button>
-             </td>`
-          : `<td class="text-center" style="color:#64748b;font-size:0.72rem;">↳ ${escapeHtml(item.event)}</td>`;
-
-        rowsHtml.push(`
-          <tr class="${isLatest ? "group-parent" : "group-child"}">
-            ${noCell}
-            <td><b>${escapeHtml(item.model)}</b><span class="model-sub">${escapeHtml(fam)}</span></td>
-            <td class="text-center">${escapeHtml(item.event)}</td>
-            <td class="text-right"><b>${Number(item.runningQty || 0)}</b></td>
-            <td class="text-center">${escapeHtml(p.laser || "-")}</td>
-            <td class="text-center">${escapeHtml(p.smt || "-")}</td>
-            <td class="text-center">${escapeHtml(p.router || "-")}</td>
-            <td class="text-center">${escapeHtml(p.coating || "-")}</td>
-            <td class="text-center">${escapeHtml(p.rw || "-")}</td>
-            <td class="text-center">${escapeHtml(p.oqc || "-")}</td>
-            ${renderNgCell(item.defects)}
-            ${renderWipCell(item, wipMap.get(idx))}
-            <td class="text-center">${escapeHtml(formatDate(del.plan))}</td>
-            <td class="text-center"><span class="status-pill ${actClass}">${escapeHtml(formatDate(del.actual))}</span></td>
-            <td class="text-right"><b>${del.qty === "" || del.qty === undefined || del.qty === null ? "-" : Number(del.qty)}</b></td>
-            ${renderDelayCell(item, st)}
-            <td class="edit-only text-center" style="white-space:nowrap;">
-              <button class="btn-light btn-sm" onclick="openEditModal(${idx})">Edit</button>
-              <button class="btn-danger btn-sm" onclick="deleteEvent(${idx})">Hapus</button>
-            </td>
-          </tr>
-        `);
-      });
-    });
-
-    document.getElementById("tableBody").innerHTML = rowsHtml.join("");
-    renderCharts(filtered, { totalScrap, totalRework, totalSample });
-  }
-
-  function renderCharts(filtered, totals) {
-    if (typeof Chart === "undefined") return;
-    try {
-      const byFamily = {};
-      filtered.forEach(({ item }) => {
-        const fam = getModelFamily(item.model) || "UNKNOWN";
-        if (!byFamily[fam]) byFamily[fam] = { run: 0, scrap: 0 };
-        byFamily[fam].run += Number(item.runningQty || 0);
-        byFamily[fam].scrap += getNgBreakdown(item).scrap;
-      });
-      const labels = Object.keys(byFamily).sort();
-
-      if (chartTrendInstance) chartTrendInstance.destroy();
-      chartTrendInstance = new Chart(document.getElementById("chartTrend"), {
-        type: "bar",
-        data: {
-          labels,
-          datasets: [
-            { label: "Running Qty", data: labels.map(m => byFamily[m].run), backgroundColor: "#2563eb", borderRadius: 4 },
-            { label: "NG (scrap)", data: labels.map(m => byFamily[m].scrap), backgroundColor: "#dc2626", borderRadius: 4 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-      });
-
-      const scrapV = totals.totalScrap;
-      const reworkV = totals.totalRework;
-      const sampleV = totals.totalSample;
-      document.getElementById("donutTotal").textContent = scrapV.toLocaleString();
-
-      const donutCanvas = document.getElementById("chartDonut");
-      if (chartDonutInstance) chartDonutInstance.destroy();
-      chartDonutInstance = new Chart(donutCanvas, {
-        type: "doughnut",
-        data: {
-          labels: ["NG (scrap)"],
-          datasets: [{
-            data: [scrapV || 1],
-            backgroundColor: [scrapV > 0 ? "#dc2626" : "#cbd5e1"],
-            borderWidth: 0,
-            cutout: "70%"
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              enabled: false,
-              external: (ctx) => {
-                const tm = ctx.tooltip;
-                if (!tm || tm.opacity === 0) { if (!pinnedTrigger) hideInfoTooltip(false); return; }
-                const r = donutCanvas.getBoundingClientRect();
-                const html = `
-                  <div class="tip-title">NG by Category</div>
-                  <div class="tip-row"><span class="tip-scrap">NG (scrap)</span><b>${scrapV}</b></div>
-                  <div class="tip-row"><span class="tip-rework">NG rework</span><b>${reworkV}</b></div>
-                  <div class="tip-row"><span class="tip-sample">NG (master sample)</span><b>${sampleV}</b></div>
-                `;
-                infoTooltip.innerHTML = html;
-                infoTooltip.classList.add("show");
-                const tr = infoTooltip.getBoundingClientRect();
-                infoTooltip.style.left = `${Math.max(10, Math.min(r.left + tm.caretX + 12, window.innerWidth - tr.width - 10))}px`;
-                infoTooltip.style.top = `${Math.max(10, Math.min(r.top + tm.caretY - tr.height / 2, window.innerHeight - tr.height - 10))}px`;
-              }
-            }
-          }
-        }
-      });
-
-      const pct = (v) => {
-        const sum = scrapV + reworkV + sampleV;
-        return sum ? `${((v / sum) * 100).toFixed(1)}%` : "0%";
-      };
-      document.getElementById("donutLegend").innerHTML = `
-        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#dc2626;"></i>NG (scrap)</span><b>${scrapV} (${pct(scrapV)})</b></div>
-        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#f59e0b;"></i>NG rework</span><span style="color:#64748b;">hover/tap</span></div>
-        <div class="donut-leg-item"><span class="donut-leg-left"><i class="donut-circle" style="background:#7c3aed;"></i>NG (master sample)</span><span style="color:#64748b;">hover/tap</span></div>
-      `;
-    } catch (e) { console.warn("Chart error:", e); }
-  }
-
-  // Tooltip Hover (PC) & Tap (iPhone)
-  const infoTooltip = document.getElementById("infoTooltip");
-  let pinnedTrigger = null;
-
-  function showInfoTooltip(el, pin = false) {
-    const htmlTip = el?.getAttribute?.("data-tip-html");
-    if (!htmlTip || !infoTooltip) return;
-    infoTooltip.innerHTML = htmlTip;
-    infoTooltip.classList.add("show");
-    const rect = el.getBoundingClientRect();
-    const tipRect = infoTooltip.getBoundingClientRect();
-    let left = rect.left + rect.width / 2 - tipRect.width / 2;
-    left = Math.max(10, Math.min(left, window.innerWidth - tipRect.width - 10));
-    let top = rect.top - tipRect.height - 8;
-    if (top < 10) top = rect.bottom + 8;
-    infoTooltip.style.left = `${left}px`;
-    infoTooltip.style.top = `${top}px`;
-    if (pin) pinnedTrigger = el;
-  }
-
-  function hideInfoTooltip(force = false) {
-    if (!infoTooltip) return;
-    if (force) pinnedTrigger = null;
-    if (!pinnedTrigger) infoTooltip.classList.remove("show");
-  }
-
-  document.addEventListener("mouseover", (e) => {
-    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
-    if (trg && !pinnedTrigger) showInfoTooltip(trg, false);
   });
-  document.addEventListener("mouseout", (e) => {
-    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
-    if (trg && !pinnedTrigger) hideInfoTooltip(false);
+  return map;
+}
+function groupBy(items) {
+  const g = new Map();
+  items.forEach(it => {
+    const f = family(it.model) || "UNKNOWN";
+    if (!g.has(f)) g.set(f, []);
+    g.get(f).push(it);
   });
-  document.addEventListener("click", (e) => {
-    const trg = e.target?.closest?.(".chip-btn[data-tip-html]");
-    if (trg) {
-      if (pinnedTrigger === trg) hideInfoTooltip(true);
-      else showInfoTooltip(trg, true);
-      return;
-    }
-    if (!e.target?.closest?.("#infoTooltip")) hideInfoTooltip(true);
+  return new Map([...g].sort((a, b) => a[0].localeCompare(b[0])));
+}
+
+/* ---------- Tanggal (format lokal, bukan UTC) ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => iso(new Date());
+function toIso(text) {
+  const s = String(text || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{2}|\d{4})$/.exec(s);
+  if (!m) return "";
+  const mo = MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
+  return mo < 0 ? "" : `${m[3].length === 2 ? "20" + m[3] : m[3]}-${String(mo + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+function showDate(v) {
+  const i = toIso(v);
+  if (!i) return v || "-";
+  const [y, m, d] = i.split("-");
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+const toShort = i => { const [y, m, d] = i.split("-"); return `${d}-${MONTHS[m - 1]}-${y.slice(2)}`; };
+
+function status(it) {
+  const plan = toIso(it.delivery?.plan), actual = toIso(it.delivery?.actual);
+  if (!plan) return "NOPLAN";
+  if (actual) return actual > plan ? "DELAY" : "ONTIME";
+  if (plan < today()) return "OVERDUE";
+  const limit = new Date(); limit.setDate(limit.getDate() + 3);
+  return plan <= iso(limit) ? "SOON" : "OPEN";
+}
+
+/* ---------- Server ---------- */
+function scriptUrl() {
+  try { return (localStorage.getItem(URL_KEY) || DEFAULT_URL).trim(); } catch { return DEFAULT_URL; }
+}
+async function api(action, extra = {}, pass = password) {
+  const res = await fetch(scriptUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, password: pass, ...extra })
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideInfoTooltip(true); });
-  window.addEventListener("scroll", () => hideInfoTooltip(true), true);
+  return res.json();
+}
+function setSync(state, text) {
+  $("sync").className = "pill " + state;
+  $("syncText").textContent = text;
+}
+function banner(text) { $("banner").textContent = text; $("banner").hidden = !text; }
 
-  // Modals & Form
-  function openModal(id) { document.getElementById(id).classList.add("open"); }
-  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-  const wipManualChk = document.getElementById("fWipManualEnabled");
-  const wipManualInp = document.getElementById("fWipManualQty");
-  wipManualChk.onchange = () => {
-    wipManualInp.disabled = !wipManualChk.checked;
-    if (!wipManualChk.checked) wipManualInp.value = "";
-  };
-
-  function addDefectRow(d = { qty: 1, type: "", category: NG_CATEGORIES.SCRAP }) {
-    const cat = normalizeCategory(d.category);
-    const div = document.createElement("div");
-    div.className = "defect-row";
-    div.innerHTML = `
-      <input type="number" min="1" class="d-qty" value="${Number(d.qty || 1)}" />
-      <input type="text" class="d-type" value="${escapeHtml(d.type)}" placeholder="Jenis NG" />
-      <select class="d-cat">
-        <option value="${NG_CATEGORIES.SCRAP}" ${cat === NG_CATEGORIES.SCRAP ? "selected" : ""}>NG (scrap)</option>
-        <option value="${NG_CATEGORIES.REWORK}" ${cat === NG_CATEGORIES.REWORK ? "selected" : ""}>NG rework</option>
-        <option value="${NG_CATEGORIES.SAMPLE}" ${cat === NG_CATEGORIES.SAMPLE ? "selected" : ""}>NG (master sample)</option>
-      </select>
-      <button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>
-    `;
-    document.getElementById("defectContainer").appendChild(div);
+async function load() {
+  setSync("", "Memuat...");
+  online = false; syncAdmin();
+  try {
+    const res = await fetch(`${scriptUrl()}?action=list&_=${Date.now()}`, { cache: "no-store" });
+    const json = await res.json();
+    if (!json.ok || !Array.isArray(json.data)) throw new Error(json.error || "Respons tidak valid");
+    data = json.data.filter(x => x && typeof x === "object");
+    online = json.api >= 3;
+    setSync("online", "Cloud Synced " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
+    banner(online ? "" : "Apps Script masih versi lama. Perbarui Code.gs dan deploy versi baru agar mode edit bisa dipakai.");
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: new Date().toISOString(), data })); } catch {}
+  } catch {
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch {}
+    data = cache?.data || [];
+    setSync("offline", "Offline");
+    banner(cache
+      ? `Tidak bisa terhubung. Menampilkan salinan data per ${new Date(cache.at).toLocaleString("id-ID")}. Mode edit dikunci.`
+      : "Tidak bisa terhubung ke server dan belum ada salinan data. Coba Refresh.");
   }
-
-  function openEditModal(idx = -1) {
-    if (!isAdmin) return alert("Login Admin dulu untuk mengubah data.");
-    hideInfoTooltip(true);
-    document.getElementById("editIndex").value = idx;
-    document.getElementById("defectContainer").innerHTML = "";
-    if (idx === -1) {
-      document.getElementById("eventModalTitle").textContent = "Tambah Trial Event";
-      ["fModel","fEvent","fRunQty","fLaser","fSmt","fRouter","fCoating","fRw","fOqc","fDelPlan","fDelActual","fDelQty","fWip","fReason","fWipManualQty"]
-        .forEach(id => document.getElementById(id).value = "");
-      wipManualChk.checked = false; wipManualInp.disabled = true;
-    } else {
-      const it = data[idx];
-      document.getElementById("eventModalTitle").textContent = `Edit ${it.model} (${it.event})`;
-      document.getElementById("fModel").value = it.model || "";
-      document.getElementById("fEvent").value = it.event || "";
-      document.getElementById("fRunQty").value = it.runningQty ?? "";
-      const p = it.process || {};
-      ["laser","smt","router","coating","rw","oqc"].forEach(k => {
-        const map = { laser:"fLaser", smt:"fSmt", router:"fRouter", coating:"fCoating", rw:"fRw", oqc:"fOqc" };
-        document.getElementById(map[k]).value = p[k] || "";
-      });
-      const d = it.delivery || {};
-      document.getElementById("fDelPlan").value = d.plan || "";
-      document.getElementById("fDelActual").value = d.actual || "";
-      document.getElementById("fDelQty").value = d.qty ?? "";
-      document.getElementById("fWip").value = it.wip || "";
-      document.getElementById("fReason").value = it.reasonDelay || "";
-      const hasManual = Boolean(it.wipManualEnabled) && it.wipManualQty !== null && it.wipManualQty !== undefined && it.wipManualQty !== "";
-      wipManualChk.checked = hasManual; wipManualInp.disabled = !hasManual;
-      wipManualInp.value = hasManual ? Number(it.wipManualQty) : "";
-      (it.defects || []).forEach(x => addDefectRow(x));
-    }
-    openModal("eventModal");
-  }
-
-  async function deleteEvent(idx) {
-    if (!isAdmin) return alert("Login Admin dulu untuk menghapus data.");
-    if (!confirm(`Hapus ${data[idx].model} - ${data[idx].event}?`)) return;
-    data.splice(idx, 1); render(); await pushToCloud();
-  }
-
-  document.getElementById("btnToggleAllGroups").onclick = () => {
-    const families = [...new Set(getFilteredData().map(x => getModelFamily(x.item.model)).filter(Boolean))];
-    const allExpanded = families.length > 0 && families.every(f => expandedFamilies.has(f));
-    if (allExpanded) expandedFamilies.clear();
-    else families.forEach(f => expandedFamilies.add(f));
-    render();
-  };
-
-  document.getElementById("btnLoginToggle").onclick = () => {
-    if (isAdmin) {
-      isAdmin = false;
-      sessionPass = "";
-      syncAdminUiState();
-    } else {
-      document.getElementById("adminPassword").value = "";
-      openModal("loginModal");
-    }
-  };
-
-  document.getElementById("btnSubmitLogin").onclick = () => {
-    const pass = document.getElementById("adminPassword").value;
-    if (!pass) return alert("Masukkan password!");
-    sessionPass = pass;
-    isAdmin = true;
-    syncAdminUiState();
-    closeModal("loginModal");
-  };
-
-  btnConfigEl.onclick = () => {
-    if (!isAdmin) return alert("Login Admin dulu untuk mengubah Config URL.");
-    document.getElementById("scriptUrlInput").value = getScriptUrl();
-    openModal("configModal");
-  };
-
-  document.getElementById("btnSaveConfig").onclick = async () => {
-    if (!isAdmin) return alert("Login Admin dulu untuk menyimpan Config URL.");
-    const url = document.getElementById("scriptUrlInput").value.trim();
-    try { localStorage.setItem(URL_KEY, url); } catch {}
-    closeModal("configModal"); await pullFromCloud();
-  };
-
-  document.getElementById("btnRefresh").onclick = pullFromCloud;
-  document.getElementById("btnAddEvent").onclick = () => openEditModal(-1);
-  document.getElementById("btnAddDefectRow").onclick = () => addDefectRow();
-
-  document.getElementById("btnSaveEvent").onclick = async () => {
-    if (!isAdmin) return alert("Login Admin dulu untuk menyimpan data.");
-    const model = document.getElementById("fModel").value.trim();
-    const event = document.getElementById("fEvent").value.trim();
-    if (!model || !event) return alert("Model dan Event wajib diisi!");
-
-    const defects = [...document.querySelectorAll("#defectContainer .defect-row")]
-      .map(r => ({
-        qty: Number(r.querySelector(".d-qty").value || 0),
-        type: r.querySelector(".d-type").value.trim(),
-        category: normalizeCategory(r.querySelector(".d-cat").value)
-      }))
-      .filter(d => d.qty > 0 && d.type);
-
-    const manualEnabled = wipManualChk.checked && wipManualInp.value !== "";
-    const record = {
-      id: `${model}_${event}`.replace(/\s+/g, "_"),
-      model, event,
-      runningQty: Number(document.getElementById("fRunQty").value || 0),
-      process: {
-        laser: document.getElementById("fLaser").value.trim(),
-        smt: document.getElementById("fSmt").value.trim(),
-        router: document.getElementById("fRouter").value.trim(),
-        coating: document.getElementById("fCoating").value.trim(),
-        rw: document.getElementById("fRw").value.trim(),
-        oqc: document.getElementById("fOqc").value.trim()
-      },
-      defects,
-      wip: document.getElementById("fWip").value.trim(),
-      wipManualEnabled: manualEnabled,
-      wipManualQty: manualEnabled ? Number(wipManualInp.value) : null,
-      delivery: {
-        plan: document.getElementById("fDelPlan").value,
-        actual: document.getElementById("fDelActual").value,
-        qty: document.getElementById("fDelQty").value === "" ? "" : Number(document.getElementById("fDelQty").value)
-      },
-      reasonDelay: document.getElementById("fReason").value.trim()
-    };
-
-    const idx = Number(document.getElementById("editIndex").value);
-    if (idx === -1) data.push(record);
-    else data[idx] = record;
-
-    closeModal("eventModal"); render(); await pushToCloud();
-  };
-
-  document.getElementById("filterModel").onchange = render;
-  document.getElementById("filterDelivery").onchange = render;
-  document.getElementById("searchInput").oninput = render;
-
-  btnExportEl.onclick = () => {
-    if (!isAdmin) return alert("Login Admin dulu untuk Export JSON.");
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "npi-trial-data.json"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  importFileInput.onchange = async (e) => {
-    if (!isAdmin) {
-      e.target.value = "";
-      return alert("Login Admin dulu untuk Import JSON.");
-    }
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      if (Array.isArray(parsed)) { data = parsed; render(); await pushToCloud(); }
-      else alert("Format JSON harus berupa array data event.");
-    } catch { alert("JSON tidak valid."); }
-    finally { e.target.value = ""; }
-  };
-
-  syncAdminUiState();
+  syncAdmin();
   render();
-  pullFromCloud();
+}
+
+/* Jalankan perubahan di server, lalu muat ulang. Mengembalikan pesan error atau "". */
+async function mutate(action, extra) {
+  if (!password || !online) return "Mode edit tidak aktif. Login ulang setelah data cloud termuat.";
+  setSync("", "Menyimpan...");
+  try {
+    const json = await api(action, extra);
+    await load();
+    if (json.ok) return "";
+    if (json.code === "AUTH") { password = ""; syncAdmin(); }
+    if (json.code === "CONFLICT") return json.error + " Data terbaru sudah dimuat. Tutup form ini lalu buka lagi.";
+    return json.error || "Gagal menyimpan.";
+  } catch {
+    await load();
+    return "Koneksi terputus. Cek tabel apakah perubahan sudah masuk sebelum mencoba lagi.";
+  }
+}
+
+/* ---------- Tampilan ---------- */
+function syncAdmin() {
+  const admin = Boolean(password) && online;
+  document.body.classList.toggle("is-admin", admin);
+  $("mode").textContent = admin ? "Admin / Edit Mode" : "Read-Only Mode";
+  $("mode").classList.toggle("admin", admin);
+  $("btnLogin").textContent = password ? "Logout" : "Login Admin";
+}
+
+function render() {
+  hideTip();
+  wip = computeWip(data);
+
+  const sel = $("filterModel"), current = sel.value || "ALL";
+  const families = [...groupBy(data).keys()];
+  sel.innerHTML = '<option value="ALL">Semua Model</option>' + families.map(f => `<option>${esc(f)}</option>`).join("");
+  sel.value = families.includes(current) ? current : "ALL";
+
+  const q = $("search").value.trim().toLowerCase(), st = $("filterStatus").value;
+  filtered = data.filter(it =>
+    (sel.value === "ALL" || family(it.model) === sel.value) &&
+    (st === "ALL" || status(it) === st) &&
+    (!q || [it.model, it.event, it.wip, it.reasonDelay, ...defectsOf(it).map(d => `${d.type} ${d.category}`)].join(" ").toLowerCase().includes(q)));
+
+  renderKpis();
+  renderTable();
+  renderCharts();
+}
+
+function renderKpis() {
+  const sum = fn => filtered.reduce((a, it) => a + fn(it), 0);
+  const run = sum(it => num(it.runningQty)), scrap = sum(it => ngQty(it));
+  const count = s => filtered.filter(it => status(it) === s).length;
+  const ontime = count("ONTIME"), late = count("DELAY"), overdue = count("OVERDUE");
+  const due = ontime + late + overdue;
+  const groups = groupBy(filtered);
+  const all = groupBy(data);
+  const stock = [...groups.keys()].reduce((a, f) => a + wip.get([...all.get(f)].sort(byEvent).at(-1)).value, 0);
+  const card = (label, value, sub, color) => `<div class="card kpi" style="--c:${color}"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+  $("kpis").innerHTML =
+    card("Total Model", groups.size, `${filtered.length} event trial`, "#2563eb") +
+    card("Total Running Qty", run.toLocaleString("id-ID"), "Unit berjalan", "#1e3a8a") +
+    card("NG (scrap)", scrap.toLocaleString("id-ID"), `NG rate ${run ? (scrap / run * 100).toFixed(1) : 0}% · Rework ${sum(it => ngQty(it, "REWORK"))} · Sample ${sum(it => ngQty(it, "SAMPLE"))}`, "#dc2626") +
+    card("On Time Delivery", due ? Math.round(ontime / due * 100) + "%" : "-", `${ontime}/${due} event · Delay ${late} · Overdue ${overdue}`, "#4338ca") +
+    card("Total Delivery Qty", sum(it => num(it.delivery?.qty)).toLocaleString("id-ID"), "Unit terkirim", "#16a34a") +
+    card("WIP / FG saat ini", stock.toLocaleString("id-ID"), "Posisi event terakhir tiap model", "#0d9488");
+}
+
+function wipTip(it) {
+  const w = wip.get(it);
+  return `WIP / FG (${w.manual ? "Manual" : "Auto"}): ${w.value} pcs\n${w.prev} (sisa lalu) + ${w.run} - ${w.del} (kirim) - ${w.scrap} (scrap) = ${w.calc}${it.wip ? "\n\n" + it.wip : ""}`;
+}
+function ngTip(it) {
+  return defectsOf(it).map(d => `${d.type || "-"} [${CAT[category(d.category)]}]: ${num(d.qty)}`).join("\n");
+}
+
+function renderTable() {
+  const out = [];
+  let n = 0;
+  groupBy(filtered).forEach((list, fam) => {
+    const sorted = [...list].sort(byEvent).reverse(), open = expanded.has(fam);
+    n++;
+    sorted.forEach((it, pos) => {
+      if (pos && !open) return;
+      const w = wip.get(it), s = status(it), idx = data.indexOf(it), d = it.delivery || {};
+      const scrap = ngQty(it);
+      const first = pos ? `<span class="sub">↳</span>` :
+        `<button class="sm chip blue" data-act="toggle" data-fam="${esc(fam)}" aria-expanded="${open}">${sorted.length > 1 ? (open ? "▾" : "▸") : "•"} ${n}${sorted.length > 1 ? ` (+${sorted.length - 1})` : ""}</button>`;
+      const proc = PROC.map(([k, label]) => {
+        const raw = it.process?.[k], i = toIso(raw);
+        const cls = !i ? "" : i < today() ? "done" : i === today() ? "today" : "next";
+        return `<td data-label="${label}"><span class="proc ${cls}">${esc(raw || "-")}</span></td>`;
+      }).join("");
+      const note = it.reasonDelay || (s === "DELAY" ? "Terlambat dari jadwal plan" : "");
+      out.push(`<tr class="${pos ? "child" : ""}">
+        <td data-label="#">${first}</td>
+        <td class="left" data-label="Model"><button class="link" data-act="history" data-fam="${esc(fam)}">${esc(it.model)}</button><span class="sub">${esc(fam)}</span></td>
+        <td data-label="Event">${esc(it.event)}</td>
+        <td class="num" data-label="Running Qty">${num(it.runningQty)}</td>
+        ${proc}
+        <td data-label="NG Scrap">${defectsOf(it).length ? `<button class="chip ${scrap ? "red" : ""}" data-tip="${esc(ngTip(it))}">${scrap}</button>` : "-"}</td>
+        <td data-label="WIP / FG"><button class="chip ${w.manual ? "purple" : w.value < 0 ? "red" : w.value ? "blue" : ""}" data-tip="${esc(wipTip(it))}">${w.value}</button></td>
+        <td data-label="Plan">${esc(showDate(d.plan))}</td>
+        <td data-label="Actual">${esc(showDate(d.actual))}</td>
+        <td class="num" data-label="Qty Kirim">${d.qty === "" || d.qty == null ? "-" : num(d.qty)}</td>
+        <td data-label="Status"><span class="status ${s}">${STATUS[s]}</span>${note ? ` <button class="chip amber" data-tip="${esc(note)}" aria-label="Catatan delay">i</button>` : ""}</td>
+        <td class="admin-only wide" data-label="Aksi"><button class="sm" data-act="edit" data-idx="${idx}">Edit</button> <button class="sm danger" data-act="delete" data-idx="${idx}">Hapus</button></td>
+      </tr>`);
+    });
+  });
+  $("rows").innerHTML = out.join("") || `<tr><td class="empty wide" colspan="17">Tidak ada data yang cocok.</td></tr>`;
+  const fams = [...groupBy(filtered).keys()];
+  $("btnToggle").textContent = fams.length && fams.every(f => expanded.has(f)) ? "Sembunyikan Event Lama" : "Tampilkan Event Sebelumnya";
+}
+
+function draw(id, config) {
+  if (typeof Chart === "undefined") return;
+  charts[id]?.destroy();
+  config.options = { responsive: true, maintainAspectRatio: false, animation: false, ...config.options };
+  charts[id] = new Chart($(id), config);
+}
+const rate = list => {
+  const run = list.reduce((a, it) => a + num(it.runningQty), 0);
+  return run ? +(list.reduce((a, it) => a + ngQty(it), 0) / run * 100).toFixed(1) : null;
+};
+
+function renderCharts() {
+  const groups = groupBy(filtered), fams = [...groups.keys()];
+  const total = (f, fn) => groups.get(f).reduce((a, it) => a + fn(it), 0);
+
+  draw("cModel", {
+    type: "bar",
+    data: { labels: fams, datasets: [
+      { label: "Running Qty", data: fams.map(f => total(f, it => num(it.runningQty))), backgroundColor: "#2563eb", borderRadius: 4 },
+      { label: "NG (scrap)", data: fams.map(f => total(f, it => ngQty(it))), backgroundColor: "#dc2626", borderRadius: 4 }
+    ] },
+    options: { plugins: { tooltip: { callbacks: { footer: i => `NG rate: ${rate(groups.get(i[0].label)) ?? 0}%` } } } }
+  });
+
+  const names = new Map();
+  [...filtered].sort(byEvent).forEach(it => names.set(String(it.event).trim().toUpperCase(), String(it.event).trim()));
+  draw("cTrend", {
+    type: "line",
+    data: { labels: [...names.values()], datasets: fams.map((f, i) => ({
+      label: f, borderColor: COLORS[i % COLORS.length], backgroundColor: COLORS[i % COLORS.length], spanGaps: true,
+      data: [...names.keys()].map(k => rate(groups.get(f).filter(it => String(it.event).trim().toUpperCase() === k)))
+    })) },
+    options: { scales: { y: { beginAtZero: true, ticks: { callback: v => v + "%" } } } }
+  });
+
+  const cat = $("ngCategory").value, types = new Map();
+  filtered.forEach(it => defectsOf(it).forEach(d => {
+    if (category(d.category) !== cat || !num(d.qty)) return;
+    const label = String(d.type || "-").trim(), key = label.toUpperCase();
+    types.set(key, { label: types.get(key)?.label || label, qty: (types.get(key)?.qty || 0) + num(d.qty) });
+  }));
+  const top = [...types.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+  draw("cTop", {
+    type: "bar",
+    data: { labels: top.length ? top.map(t => t.label) : ["Tidak ada NG"], datasets: [{ label: "pcs", data: top.map(t => t.qty), backgroundColor: { SCRAP: "#dc2626", REWORK: "#f59e0b", SAMPLE: "#7c3aed" }[cat], borderRadius: 4 }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+function showHistory(fam) {
+  const list = [...(groupBy(data).get(fam) || [])].sort(byEvent);
+  $("historyTitle").textContent = `Riwayat Trial ${fam}`;
+  $("historyRows").innerHTML = list.map(it => {
+    const s = status(it);
+    return `<tr><td>${esc(it.model)}</td><td>${esc(it.event)}</td><td>${num(it.runningQty)}</td><td>${ngQty(it)}</td><td>${rate([it]) ?? "-"}%</td><td>${num(it.delivery?.qty)}</td><td>${wip.get(it).value}</td><td><span class="status ${s}">${STATUS[s]}</span></td></tr>`;
+  }).join("");
+  $("dHistory").showModal();
+  draw("cHistory", {
+    type: "line",
+    data: { labels: list.map(it => it.event), datasets: [{ label: "NG rate (%)", data: list.map(it => rate([it])), borderColor: "#dc2626", backgroundColor: "#dc2626" }] },
+    options: { scales: { y: { beginAtZero: true } } }
+  });
+}
+
+/* ---------- Tooltip ---------- */
+let pinned = null;
+function showTip(el) {
+  const tip = $("tooltip");
+  tip.textContent = el.dataset.tip;
+  tip.style.display = "block";
+  const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 8)) + "px";
+  tip.style.top = (r.top - t.height - 8 < 8 ? r.bottom + 8 : r.top - t.height - 8) + "px";
+}
+function hideTip() { pinned = null; $("tooltip").style.display = "none"; }
+document.addEventListener("mouseover", e => { const el = e.target.closest("[data-tip]"); if (el && !pinned) showTip(el); });
+document.addEventListener("mouseout", e => { if (e.target.closest("[data-tip]") && !pinned) hideTip(); });
+addEventListener("scroll", hideTip, true);
+
+/* ---------- Aksi ---------- */
+document.addEventListener("click", async e => {
+  const tipEl = e.target.closest("[data-tip]");
+  if (tipEl) { if (pinned === tipEl) hideTip(); else { pinned = tipEl; showTip(tipEl); } return; }
+  hideTip();
+  if (e.target.closest("[data-close]")) return e.target.closest("dialog").close();
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const { act, fam, idx, id } = el.dataset;
+  if (act === "toggle") { expanded.has(fam) ? expanded.delete(fam) : expanded.add(fam); render(); }
+  if (act === "history") showHistory(fam);
+  if (act === "edit") openForm(data[idx]);
+  if (act === "delete") {
+    const it = data[idx];
+    if (!confirm(`Hapus ${it.model} - ${it.event}? Data bisa dipulihkan dari Riwayat Hapus.`)) return;
+    const err = await mutate("deleteEvent", { rowId: it._rowId, baseVer: it._ver });
+    if (err) alert(err);
+  }
+  if (act === "restore") {
+    el.disabled = true;
+    const err = await mutate("restoreEvent", { rowId: id });
+    if (err) alert(err);
+    $("dTrash").close();
+  }
+});
+
+function addDefect(d = { qty: 1, type: "", category: CAT.SCRAP }) {
+  const row = document.createElement("div");
+  row.className = "defect";
+  row.innerHTML = `<input type="number" min="1" class="d-qty" value="${num(d.qty) || 1}" aria-label="Qty" />
+    <input class="d-type" value="${esc(d.type)}" placeholder="Jenis NG" />
+    <select class="d-cat">${Object.entries(CAT).map(([k, v]) => `<option value="${v}" ${category(d.category) === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <button type="button" class="sm danger" aria-label="Hapus baris">×</button>`;
+  row.querySelector("button").onclick = () => row.remove();
+  $("defects").append(row);
+}
+
+function openForm(item) {
+  editing = item || null;
+  const it = item || {}, d = it.delivery || {};
+  $("eventTitle").textContent = item ? `Edit ${it.model} (${it.event})` : "Tambah Trial Event";
+  $("fModel").value = it.model || "";
+  $("fEvent").value = it.event || "";
+  $("fRun").value = it.runningQty ?? "";
+  $("procFields").innerHTML = PROC.map(([k, label]) => {
+    const raw = it.process?.[k] || "", i = toIso(raw);
+    return `<label class="field">${label}<input type="date" id="p_${k}" value="${i}" />${raw && !i ? `<small>Nilai lama "${esc(raw)}" dipertahankan jika dikosongkan</small>` : ""}</label>`;
+  }).join("");
+  $("fPlan").value = toIso(d.plan);
+  $("fActual").value = toIso(d.actual);
+  $("fDelQty").value = d.qty ?? "";
+  $("fWip").value = it.wip || "";
+  $("fReason").value = it.reasonDelay || "";
+  const manual = Boolean(it.wipManualEnabled) && it.wipManualQty != null && it.wipManualQty !== "";
+  $("fManual").checked = manual;
+  $("fManualQty").disabled = !manual;
+  $("fManualQty").value = manual ? it.wipManualQty : "";
+  $("defects").innerHTML = "";
+  defectsOf(it).forEach(addDefect);
+  $("eventError").textContent = "";
+  $("dEvent").showModal();
+}
+
+$("fManual").onchange = () => {
+  $("fManualQty").disabled = !$("fManual").checked;
+  if (!$("fManual").checked) $("fManualQty").value = "";
+};
+$("btnAddDefect").onclick = () => addDefect();
+$("btnAdd").onclick = () => openForm(null);
+
+$("eventForm").onsubmit = async e => {
+  e.preventDefault();
+  const manual = $("fManual").checked && $("fManualQty").value !== "";
+  const process = {};
+  PROC.forEach(([k]) => {
+    const v = $("p_" + k).value, old = editing?.process?.[k] || "";
+    process[k] = v ? (v === toIso(old) ? old : toShort(v)) : (old && !toIso(old) ? old : "");
+  });
+  const item = {
+    model: $("fModel").value.trim(),
+    event: $("fEvent").value.trim(),
+    runningQty: num($("fRun").value),
+    process,
+    defects: [...$("defects").children].map(r => ({
+      qty: num(r.querySelector(".d-qty").value),
+      type: r.querySelector(".d-type").value.trim(),
+      category: r.querySelector(".d-cat").value
+    })).filter(x => x.qty > 0 && x.type),
+    wip: $("fWip").value.trim(),
+    wipManualEnabled: manual,
+    wipManualQty: manual ? Number($("fManualQty").value) : null,
+    delivery: { plan: $("fPlan").value, actual: $("fActual").value, qty: $("fDelQty").value === "" ? "" : num($("fDelQty").value) },
+    reasonDelay: $("fReason").value.trim()
+  };
+  if (!item.model || !item.event) return $("eventError").textContent = "Model dan Event wajib diisi.";
+  $("btnSave").disabled = true;
+  $("eventError").textContent = "";
+  const err = await mutate("saveEvent", { item, rowId: editing?._rowId || "", baseVer: editing?._ver || "" });
+  $("btnSave").disabled = false;
+  if (err) $("eventError").textContent = err;
+  else $("dEvent").close();
+};
+
+$("btnLogin").onclick = () => {
+  if (password) { password = ""; syncAdmin(); return; }
+  if (!online) return alert("Login hanya bisa saat data cloud berhasil dimuat (dengan Code.gs versi baru).");
+  $("password").value = "";
+  $("loginError").textContent = "";
+  $("dLogin").showModal();
+};
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  const pass = $("password").value;
+  $("btnSubmitLogin").disabled = true;
+  $("loginError").textContent = "";
+  try {
+    const json = await api("login", {}, pass);
+    if (json.ok) { password = pass; syncAdmin(); $("dLogin").close(); }
+    else $("loginError").textContent = json.error || "Login gagal.";
+  } catch { $("loginError").textContent = "Tidak bisa terhubung ke server."; }
+  $("btnSubmitLogin").disabled = false;
+};
+
+$("btnTrash").onclick = async () => {
+  $("trashList").textContent = "Memuat...";
+  $("dTrash").showModal();
+  try {
+    const json = await api("listDeleted");
+    if (!json.ok) throw new Error(json.error);
+    $("trashList").innerHTML = json.data.map(it =>
+      `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:7px 0;font-size:.8rem">
+        <span><b>${esc(it.model)}</b> ${esc(it.event)} · dihapus ${esc(new Date(it._deletedAt).toLocaleString("id-ID"))}</span>
+        <button class="sm success" data-act="restore" data-id="${esc(it._rowId)}">Pulihkan</button></div>`).join("") || "Belum ada data yang dihapus.";
+  } catch (err) { $("trashList").textContent = "Gagal memuat: " + err.message; }
+};
+
+function download(name, blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("btnExport").onclick = () => {
+  const clean = data.map(({ _rowId, _ver, ...rest }) => rest);
+  download(`npi-trial-backup-${today()}.json`, new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" }));
+};
+$("btnImport").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  let list;
+  try { list = JSON.parse(await file.text()); } catch { return alert("JSON tidak valid."); }
+  if (!Array.isArray(list) || !list.length) return alert("File harus berisi array data event.");
+  if (!confirm(`Ganti SEMUA data cloud (${data.length} event) dengan isi file (${list.length} event)? Sheet backup dibuat otomatis.`)) return;
+  const err = await mutate("importAll", { data: list });
+  alert(err || "Import berhasil.");
+};
+
+$("btnExcel").onclick = async () => {
+  if (!filtered.length) return alert("Tidak ada data untuk di-export.");
+  if (!window.XLSX) {
+    try {
+      await new Promise((ok, fail) => {
+        const s = document.createElement("script");
+        s.src = XLSX_SRC; s.onload = ok; s.onerror = () => { s.remove(); fail(); };
+        document.head.append(s);
+      });
+    } catch { return alert("Gagal memuat library Excel. Cek koneksi internet."); }
+  }
+  const items = [...groupBy(filtered).values()].flatMap(l => [...l].sort(byEvent));
+  const events = items.map(it => ({
+    Model: it.model, Event: it.event, "Running Qty": num(it.runningQty),
+    ...Object.fromEntries(PROC.map(([k, l]) => [l, it.process?.[k] || ""])),
+    "NG Scrap": ngQty(it), "NG Rework": ngQty(it, "REWORK"), "NG Sample": ngQty(it, "SAMPLE"),
+    "WIP/FG": wip.get(it).value, "Delivery Plan": it.delivery?.plan || "", "Delivery Actual": it.delivery?.actual || "",
+    "Delivery Qty": num(it.delivery?.qty), Status: STATUS[status(it)], "Catatan WIP": it.wip || "", "Reason Delay": it.reasonDelay || ""
+  }));
+  const ng = items.flatMap(it => defectsOf(it).map(d => ({ Model: it.model, Event: it.event, "Jenis NG": d.type, Kategori: CAT[category(d.category)], Qty: num(d.qty) })));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(events), "Trial Event");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(ng), "Detail NG");
+  XLSX.writeFile(book, `NPI-Trial-${today()}.xlsx`);
+};
+
+$("btnPrint").onclick = () => print();
+$("btnConfig").onclick = () => {
+  $("urlInput").value = scriptUrl();
+  $("dConfig").showModal();
+};
+$("configForm").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("urlInput").value.trim();
+  if (url && !url.startsWith("https://script.google.com/")) return alert("URL harus diawali https://script.google.com/");
+  try { url && url !== DEFAULT_URL ? localStorage.setItem(URL_KEY, url) : localStorage.removeItem(URL_KEY); } catch {}
+  password = "";
+  $("dConfig").close();
+  await load();
+};
+$("btnRefresh").onclick = load;
+$("btnToggle").onclick = () => {
+  const fams = [...groupBy(filtered).keys()];
+  if (fams.every(f => expanded.has(f))) expanded.clear(); else fams.forEach(f => expanded.add(f));
+  render();
+};
+["filterModel", "filterStatus", "ngCategory"].forEach(id => $(id).onchange = render);
+$("search").oninput = render;
+
+load();
 </script>
 </body>
 </html>
